@@ -161,7 +161,8 @@ echo "Core dependencies restored."
 echo "=================================="
 
 ipaddevkit_verify_core
+ipaddevkit_restore_rlottie
 
 if [ "${1:-}" = "--verify" ]; then
-    ipaddevkit_verify_samples
+    ipaddevkit_verify_all
 fi

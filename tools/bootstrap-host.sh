@@ -147,3 +147,68 @@ ipaddevkit_verify_samples() {
         echo "[PASS] $project"
     done
 }
+
+ipaddevkit_restore_rlottie() {
+    echo "===== RLOTTIE RESTORATION ====="
+
+    local tg dest
+
+    tg="$ROOT/projects/Telegram"
+    dest="$tg/Build/Bootstrap-RLottie"
+
+    mkdir -p "$tg/Build"
+
+    if [ ! -f "$dest/librlottie.a" ] ||
+       [ ! -f "$dest/src/inc/rlottie_capi.h" ]; then
+
+        bash "$tg/Tools/rlottie-cache53165.sh" \
+            "$tg" "$ROOT" "$dest"
+    fi
+
+    test -f "$dest/librlottie.a"
+    test -f "$dest/src/inc/rlottie_capi.h"
+
+    lipo -verify_arch armv7s "$dest/librlottie.a"
+
+    echo "[PASS] RLottie ARMv7s"
+}
+
+ipaddevkit_verify_all() {
+    ipaddevkit_verify_samples
+
+    echo "===== TELEGRAMLEGACY BUILD ====="
+
+    (
+        cd "$ROOT/projects/Telegram"
+        export THEOS="$ROOT/.theos"
+        bash ./install.sh --build-only
+    )
+
+    echo "[PASS] TelegramLegacy"
+
+    echo "===== PERSONALDISPLAY BUILD ====="
+
+    local script
+    script="$ROOT/projects/PersonalDisplay/tools/build-local.sh"
+
+    test -f "$script"
+    bash -n "$script"
+
+    if grep -nE \
+        '(^|[[:space:];|&])(ssh|scp|sshpass|ideviceinstaller|ios-deploy)([[:space:]]|$)' \
+        "$script"; then
+        ipaddevkit_fail "Review PersonalDisplay deployment commands"
+    fi
+
+    (
+        cd "$ROOT/projects/PersonalDisplay"
+        export THEOS="$ROOT/.theos"
+        bash ./tools/build-local.sh
+    )
+
+    echo "[PASS] PersonalDisplay local build"
+
+    echo "========================================"
+    echo "ALL FOUR PROJECT BUILD SCRIPTS PASSED"
+    echo "========================================"
+}
