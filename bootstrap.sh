@@ -81,6 +81,20 @@ else
     echo "SDK already installed."
 fi
 
+# Legacy SDK compatibility: IOSurface headers
+mkdir -p "$SDK/usr/include"
+
+if [ ! -e "$SDK/usr/include/IOSurface" ] &&
+   [ ! -L "$SDK/usr/include/IOSurface" ]; then
+
+    ln -s "../../System/Library/Frameworks/IOSurface.framework/Headers" \
+        "$SDK/usr/include/IOSurface"
+fi
+
+test -f "$SDK/usr/include/IOSurface/IOSurfaceRef.h"
+
+echo "IOSurface SDK compatibility: PASS"
+
 DEP_PATHS=(
     ".theos/toolchain/ld64-classic/ld"
     ".theos/toolchain/ld64-classic/lib"
