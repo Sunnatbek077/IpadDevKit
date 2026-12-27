@@ -1,5 +1,22 @@
 #!/bin/bash
 
+# Portable build: skip identical source/destination files.
+cp() {
+    if [ "$#" -ge 2 ]; then
+        local src="${@: -2:1}"
+        local dst="${@: -1}"
+
+        if [ -f "$src" ] && [ -f "$dst" ] &&
+           [ "$src" -ef "$dst" ]; then
+            echo "[SKIP] Identical file: $src"
+            return 0
+        fi
+    fi
+
+    command cp "$@"
+}
+
+
 PD_PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 PD_DEVKIT_ROOT="$(cd "$PD_PROJECT_ROOT/../.." && pwd -P)"
 
