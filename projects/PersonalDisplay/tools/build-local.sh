@@ -1,6 +1,10 @@
 #!/bin/bash
+
+PD_PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+PD_DEVKIT_ROOT="$(cd "$PD_PROJECT_ROOT/../.." && pwd -P)"
+
 # PersonalDisplay v0.9.1.1 local build (macOS + Theos). Run on the Mac that owns the IpadDevKit tree.
-#   tools/build-local.sh [IpadDevKit-root]          (default: $HOME/Github/IpadDevKit)
+#   tools/build-local.sh [IpadDevKit-root]          (default: ${PD_DEVKIT_ROOT})
 # What it does, in order:
 #   1. verifies every source file exists and the shared headers are byte-identical in host/ and ipad/
 #   2. backs up the existing project directory (aborts if the backup path exists)
@@ -11,7 +15,7 @@
 # Nothing in this script was executed by the author (the authoring environment was Linux without the Apple SDK): see ENGINEERING-REPORT.md.
 set -euo pipefail
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
-ROOT="${1:-$HOME/Github/IpadDevKit}"
+ROOT="${1:-${PD_DEVKIT_ROOT}}"
 DST="$ROOT/projects/PersonalDisplay"
 THEOS_DIR="$ROOT/.theos"
 VER=0.9.1.1
