@@ -1,0 +1,15 @@
+<!doctype html><meta charset=utf-8><title>PersonalDisplay 60 Hz test pattern</title>
+<style>html,body{margin:0;background:#000;overflow:hidden;cursor:none}canvas{display:block}</style><canvas id=c></canvas>
+<script>
+// Deterministic 60 Hz workload: a full-height bar sweeps at exactly 1 px/ms of wall time (so every dropped or
+// repeated frame is a visible jump), plus a frame counter and a checker band that forces real encoder work.
+// Open full-screen on the PersonalDisplay screen. Film it (240 fps phone camera) next to the iPad for latency.
+const c=document.getElementById('c'),x=c.getContext('2d');function fit(){c.width=innerWidth;c.height=innerHeight}fit();onresize=fit;
+let n=0,t0=performance.now();
+function f(t){const W=c.width,H=c.height;x.fillStyle='#000';x.fillRect(0,0,W,H);
+ for(let i=0;i<64;i++){x.fillStyle=((i+n)&1)?'#202020':'#101010';x.fillRect(i*W/64,H*0.6,W/64,H*0.4)}
+ const px=((t-t0)*1.0)%W;x.fillStyle='#fff';x.fillRect(px,0,24,H*0.6);
+ x.fillStyle='#0f0';x.font='bold 120px monospace';x.fillText(String(n).padStart(7,'0'),40,160);
+ x.fillStyle='#fff';x.font='28px monospace';x.fillText('rAF '+(1000/Math.max(1,t-(f.p||t))).toFixed(1)+' fps',40,210);f.p=t;n++;requestAnimationFrame(f)}
+requestAnimationFrame(f);
+</script>

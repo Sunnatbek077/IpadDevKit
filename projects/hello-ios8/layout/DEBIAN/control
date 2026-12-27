@@ -1,0 +1,8 @@
+Package: com.example.hello-ios8
+Name: Hello iOS 8 Test
+Version: 1.1
+Architecture: iphoneos-arm
+Description: Minimal native UIKit app for iPad 4 on iOS 8.4.1.
+Maintainer: Local Developer
+Author: Local Developer
+Section: Applications

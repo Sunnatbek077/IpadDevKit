@@ -1,0 +1,89 @@
+method,category,constructor_id,source_status,runtime_status,notes
+account.acceptAuthorization,telegram passport,0xf3ed4c73,pending,not tested,
+account.changeAuthorizationSettings,Registration/Authorization,0x40f48462,source_integrated_unverified,not tested,
+account.deleteSecureValue,telegram passport,0xb880bc4b,pending,not tested,
+account.getAllSecureValues,telegram passport,0xb288bc7d,pending,not tested,
+account.getAuthorizationForm,telegram passport,0xa929597a,pending,not tested,
+account.getSavedMusicIds,user/channel profiles,0xe09d5faf,source_integrated_unverified,not tested,
+account.getSecureValue,telegram passport,0x73665bc2,pending,not tested,
+account.invalidateSignInCodes,Registration/Authorization,0xca8ae8ba,source_integrated_unverified,not tested,Service-message screenshot/forward code detection with bounded parser.
+account.registerDevice,notification settings,0xec86017a,not_applicable,not applicable,"No authorized APNS registration, excluded by user-approved platform scope."
+account.reportPeer,Dealing with spam and ToS violations,0xc5ba3d86,source_integrated_unverified,not tested,
+account.reportProfilePhoto,Dealing with spam and ToS violations,0xfa8cc6f5,source_integrated_unverified,not tested,
+account.resetPassword,Registration/Authorization,0x9308ce1b,source_integrated_unverified,not tested,Explicit confirmation and secure-values guard; server reset states handled.
+account.saveMusic,user/channel profiles,0xb26732a9,source_integrated_unverified,not tested,
+account.saveSecureValue,telegram passport,0x899fe31d,pending,not tested,
+account.sendVerifyEmailCode,Registration/Authorization,0x98e037bb,source_integrated_unverified,not tested,Login email setup route.
+account.sendVerifyPhoneCode,telegram passport,0xa5a356f9,pending,not tested,
+account.setAuthorizationTTL,Registration/Authorization,0xbf899aa0,source_integrated_unverified,not tested,
+account.setMainProfileTab,user/channel profiles,0x5dee78b0,source_integrated_unverified,not tested,
+account.unregisterDevice,notification settings,0x6a0d3206,not_applicable,not applicable,No registered APNS device; same exclusion.
+account.updateBirthday,user/channel profiles,0xcc6e0c11,source_integrated_unverified,not tested,
+account.updateDeviceLocked,notification settings,0x38df3532,not_applicable,not applicable,Push notification privacy lock state; no APNS device; same exclusion.
+account.updatePersonalChannel,user/channel profiles,0xd94305e0,source_integrated_unverified,not tested,
+account.updateStatus,user/channel profiles,0x6628562c,source_integrated_unverified,not tested,Foreground/resign and foreground periodic status update; best effort in background.
+account.verifyEmail,Registration/Authorization,0x032da4cf,source_integrated_unverified,not tested,Login email confirmation route.
+account.verifyPhone,telegram passport,0x4dd3a7f6,pending,not tested,
+auth.bindTempAuthKey,Registration/Authorization,0xcdd42a05,pending,not tested,
+auth.cancelCode,Registration/Authorization,0x1f040578,source_integrated_unverified,not tested,
+auth.checkPaidAuth,Registration/Authorization,0x56e59f9c,not_applicable,not applicable,Official login payment flow per /api/auth.
+auth.checkRecoveryPassword,Registration/Authorization,0x0d36bf79,source_integrated_unverified,not tested,
+auth.dropTempAuthKeys,Registration/Authorization,0x8e48a188,pending,not tested,
+auth.exportLoginToken,Login via QR code,0xb7e085fe,source_integrated_unverified,not tested,QR login flow; dedup of locally known account IDs.
+auth.importBotAuthorization,Registration/Authorization,0x67a3ff2c,not_applicable,not applicable,Bot account login (outside personal user-client scope).
+auth.importLoginToken,Login via QR code,0x95ac5ce4,source_integrated_unverified,not tested,Bounded QR login DC migration.
+auth.importWebTokenAuthorization,Registration/Authorization,0x2db873a9,pending,not tested,
+auth.recoverPassword,Registration/Authorization,0x37096c70,source_integrated_unverified,not tested,
+auth.reportMissingCode,Registration/Authorization,0xcb9deff6,not_applicable,not applicable,Official clients only.
+auth.requestFirebaseSms,Registration/Authorization,0x8e39261e,not_applicable,not applicable,Official mobile clients only per /api/auth.
+auth.requestPasswordRecovery,Registration/Authorization,0xd897bc66,source_integrated_unverified,not tested,
+auth.resetLoginEmail,Registration/Authorization,0x7e960193,source_integrated_unverified,not tested,Server reset availability and consent guard.
+auth.signUp,Registration/Authorization,0xaac7b717,source_integrated_unverified,not tested,Registration form and server terms consent.
+bots.getRequestedWebViewButton,bot inline queries and callback buttons,0xbf25b7f3,pending,not tested,
+bots.requestWebViewButton,bot inline queries and callback buttons,0x31a2a35e,not_applicable,not applicable,Bot prepares Mini App peer request button; user-side fetch stays in scope.
+channels.getMessageAuthor,saved message dialogs or monoforums,0xece2a0e6,pending,not tested,
+channels.reportSpam,Dealing with spam and ToS violations,0xf44a8315,source_integrated_unverified,not tested,"Admin/creator megagroup message route, exact resolved sender and explicit confirmation."
+channels.setMainProfileTab,user/channel profiles,0x3583fcb1,source_integrated_unverified,not tested,
+contacts.blockFromReplies,message threads,0x29a8962c,source_integrated_unverified,not tested,Explicit consent; replies service peer only.
+contacts.getBirthdays,user/channel profiles,0xdaeda864,source_integrated_unverified,not tested,
+contacts.updateContactNote,user/channel profiles,0x139f63fb,source_integrated_unverified,not tested,
+help.dismissSuggestion,Fetching configuration,0xf50dbaa1,source_integrated_unverified,not tested,Global and channel server suggestions; user-confirmed dismissal only.
+help.getAppUpdate,Fetching configuration,0x522d5a7d,source_integrated_unverified,not tested,Text-only server update information; no untrusted binary installation.
+help.getCdnConfig,files,0x52029342,pending,not tested,
+help.getCountriesList,Fetching configuration,0x735787a8,source_integrated_unverified,not tested,
+help.getDeepLinkInfo,deep links,0x3fedc75f,source_integrated_unverified,not tested,
+help.getInviteText,Fetching configuration,0x4d392343,source_integrated_unverified,not tested,
+help.getPassportConfig,telegram passport,0xc661ad08,pending,not tested,
+help.getRecentMeUrls,deep links,0x3dc0f114,pending,not tested,Requires real referral identifier.
+help.getSupport,Fetching configuration,0x9cdf08cd,source_integrated_unverified,not tested,
+help.getSupportName,Fetching configuration,0xd360e72c,source_integrated_unverified,not tested,
+help.saveAppLog,Miscellaneous,0x6f02f748,pending,not tested,
+invokeAfterMsg,Miscellaneous,0xcb9f372d,pending,not tested,
+invokeAfterMsgs,Miscellaneous,0x3dc4b4f0,pending,not tested,
+invokeWithApnsSecret,Miscellaneous,0x0dae54f8,not_applicable,not applicable,Official clients only.
+invokeWithGooglePlayIntegrity,Miscellaneous,0x1df92984,not_applicable,not applicable,Official clients only.
+invokeWithReCaptcha,Miscellaneous,0xadbb0f94,not_applicable,not applicable,Official clients only.
+messages.deleteSavedHistory,saved message dialogs or monoforums,0x4dc5085f,source_integrated_unverified,not tested,
+messages.editInlineBotMessage,bot inline queries and callback buttons,0x83557dba,pending,not tested,
+messages.getPersonalChannelHistory,user/channel profiles,0x55fb0996,source_integrated_unverified,not tested,
+messages.getPinnedSavedDialogs,saved message dialogs or monoforums,0xd63d94e0,source_integrated_unverified,not tested,
+messages.getSavedDialogsByID,saved message dialogs or monoforums,0x6f6f9c96,source_integrated_unverified,not tested,
+messages.getWebPage,instant view pages,0x8d9692a3,source_integrated_unverified,not tested,Text metadata preview only; full Instant View renderer not implemented.
+messages.readDiscussion,message threads,0xf731a9f4,source_integrated_unverified,not tested,
+messages.readSavedHistory,saved message dialogs or monoforums,0xba4a3b5b,pending,not tested,
+messages.report,Dealing with spam and ToS violations,0xfc78af9b,source_integrated_unverified,not tested,
+messages.reportEncryptedSpam,Dealing with spam and ToS violations,0x4b0c8c0f,pending,not tested,
+messages.sendBotRequestedPeer,bot inline queries and callback buttons,0x6c5cf2a7,pending,not tested,
+messages.setBotCallbackAnswer,bot inline queries and callback buttons,0xd58f130a,not_applicable,not applicable,Bot-only callback response.
+messages.setInlineBotResults,bot inline queries and callback buttons,0xbb12a419,not_applicable,not applicable,Bot-only inline query response.
+messages.uploadEncryptedFile,files,0x5057c497,pending,not tested,
+photos.uploadContactProfilePhoto,user/channel profiles,0xe14c4a71,source_integrated_unverified,not tested,Photo picker and upload path; server semantics and visual result require device testing.
+upload.getCdnFile,files,0x395f69da,foundation_only,not tested,
+upload.getCdnFileHashes,files,0x91dc3f31,foundation_only,not tested,
+upload.getFileHashes,files,0x9156982a,foundation_only,not tested,
+upload.getWebFile,files,0x24e6818d,pending,not tested,
+upload.reuploadCdnFile,files,0x9b2754a8,foundation_only,not tested,
+users.getSavedMusic,user/channel profiles,0x788d7fe3,source_integrated_unverified,not tested,
+users.getSavedMusicByID,user/channel profiles,0x7573a4e9,source_integrated_unverified,not tested,
+users.setSecureValueErrors,telegram passport,0x90c894b5,not_applicable,not applicable,Bot-only Passport service response.
+users.suggestBirthday,user/channel profiles,0xfc533372,source_integrated_unverified,not tested,

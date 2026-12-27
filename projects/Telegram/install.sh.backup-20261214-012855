@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Install a locally built and signed jailbreak app via OpenSSH (macOS host).
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+APP="${1:-$ROOT/Build/TelegramLegacy.app}"
+HOST="${SSH_HOST:-192.168.100.218}"
+USER="${SSH_USER:-root}"
+PORT="${SSH_PORT:-22}"
+DEST=/Applications/TelegramLegacy.app
+TARGET="$USER@$HOST"
+[[ -d "$APP" && -f "$APP/Info.plist" ]] || { echo "Usage: $0 /path/to/built/TelegramLegacy.app" >&2; exit 1; }
+[[ -x /usr/libexec/PlistBuddy ]] || { echo 'Run on macOS with PlistBuddy.' >&2; exit 1; }
+plist() { /usr/libexec/PlistBuddy -c "Print :$1" "$APP/Info.plist"; }
+[[ "$(plist CFBundleShortVersionString)" == 0.52.5 ]] || { echo 'Build must have CFBundleShortVersionString=0.52.5 before signing.' >&2; exit 1; }
+[[ "$(plist CFBundleIdentifier)" == com.telegramlegacy ]] || { echo 'Unexpected bundle identifier.' >&2; exit 1; }
+EXE="$(plist CFBundleExecutable)"
+[[ "$EXE" =~ ^[A-Za-z0-9._-]+$ && "$EXE" != . && "$EXE" != .. && -x "$APP/$EXE" ]] || { echo 'Invalid bundle executable.' >&2; exit 1; }
+command -v lipo >/dev/null && lipo -verify_arch armv7s "$APP/$EXE" || { echo 'ARMv7s executable required.' >&2; exit 1; }
+# SSH host key verification remains enabled; password/key is handled by OpenSSH.
+SSH=(ssh -p "$PORT" "$TARGET")
+"${SSH[@]}" 'test "$(id -u)" = 0 && test -d /Applications && test -w /Applications && command -v tar >/dev/null' || { echo 'Root SSH access and tar required.' >&2; exit 1; }
+STAGE="$("${SSH[@]}" 'mktemp -d /Applications/.telegramlegacy-install.XXXXXX')"
+[[ "$STAGE" =~ ^/Applications/\.telegramlegacy-install\.[A-Za-z0-9]+$ ]] || { echo 'Unexpected staging path.' >&2; exit 1; }
+cleanup() { "${SSH[@]}" "rm -rf '$STAGE'" </dev/null || true; }
+trap cleanup EXIT
+# Tar avoids dependency on SFTP on legacy OpenSSH. Preserve bundle modes and links.
+COPYFILE_DISABLE=1 tar -C "$APP" -cf - . | "${SSH[@]}" "tar -xf - -C '$STAGE'"
+"${SSH[@]}" /bin/sh -s -- "$STAGE" "$DEST" "$EXE" <<'REMOTE'
+set -eu
+stage=$1; dest=$2; exe=$3
+backup_root=/var/root/TelegramLegacy-backups
+mkdir -p "$backup_root"
+chmod 700 "$backup_root"
+backup=$(mktemp -d "$backup_root/install.XXXXXX")
+test -f "$stage/Info.plist" && test -x "$stage/$exe"
+# Do not change sandbox data or Keychain. Stop only the matching executable.
+if command -v killall >/dev/null 2>&1; then killall "$exe" 2>/dev/null || true; fi
+chown -R root:wheel "$stage"
+if [ -e "$dest" ]; then mv "$dest" "$backup/TelegramLegacy.app"; fi
+if ! mv "$stage" "$dest"; then
+  if [ -e "$backup/TelegramLegacy.app" ]; then mv "$backup/TelegramLegacy.app" "$dest"; fi
+  exit 1
+fi
+if command -v uicache >/dev/null 2>&1; then
+  if ! uicache; then echo 'Warning: uicache failed; refresh SpringBoard manually.' >&2; fi
+else echo 'Warning: uicache not available.' >&2; fi
+printf 'Installed: %s\nBackup (if previous bundle existed): %s\n' "$dest" "$backup/TelegramLegacy.app"
+REMOTE

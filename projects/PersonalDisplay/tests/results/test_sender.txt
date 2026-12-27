@@ -1,0 +1,5 @@
+sender: 180/180 frames byte-exact over UDP loopback through production PDReasm (60 fps, key every 60), 0 EAGAIN, queue <= 4 frames, all references balanced
+sender: saturated queue paced to 18.3 Mbps wire (target 20) over 1.70 s; queue never above 4 frames [LOOPBACK]
+sender: repair dedupe (3 new, 0 on duplicate), bounded queue rejects overflow, stop with queued work took 0.5 ms with balanced references
+sender: stale not-yet-started delta frames flushed (3) under a starved link so latency cannot grow unboundedly
+test_sender: ALL PASSED (328 checks)

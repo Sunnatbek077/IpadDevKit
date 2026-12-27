@@ -1,0 +1,16 @@
+# PersonalDisplay v0.9.1.1 — Wireless Quality First, candidate
+
+Based on the original v0.9.1 final-candidate source plus the three build fixes already verified on the user's Mac and iPad. This patch is a focused first integration fix, not a complete transport rewrite. No hardware test of this patch has been performed.
+
+## Changes
+- Reassembly-to-decoder admission gate: completed compressed frames remain in the existing 32-slot / 12 MiB receiver ring while the four-entry decode queue has no credit; the network service loop retries admission even with no new packet. This avoids forcing IDR solely because a batch of repaired frames arrives faster than dispatch can drain. Sustained pressure can still cause a real window overflow/resync. No arbitrary larger queue or lower resolution.
+- With the gate enabled, only the current missing head can trigger deadline-based global resync; unknown later placeholders do not request whole-frame repairs prematurely. Known incomplete later frames retain selective NACK. Existing deadlines and FEC remain unchanged; speculative 6ms NACK delay was tested and reverted due to worse model results.
+- Actual reassembly completion timestamp survives deferred admission; late parity after a delivered frame counted separately. Recovery-cause, reassembly-loss and deferred-delivery diagnostics added. Deferred count is checks, not unique frames.
+- Latest-frame mode computes jitter from adjacent presentation offers; residence recorded at successful draw consumption. Neither is physical photon latency. HELLO reply generation/flags restored (previously accidentally commented out).
+- Fixed bitrate and UDP are defaults; default target 8 Mbps. Explicit auto is still available. Existing receiver FPS cap, async decode, independent cursor, NV12, FEC, and pacing controls remain. Package/boot version 0.9.1.1; three-component wire HELLO version remains 0.9.1 for compatibility.
+
+## Validation
+13 normal portable test executables completed successfully, plus the log-parser fixture. Focused gate regression passed ASan/UBSan. Combined content/control header compile passed. No Apple SDK or actual Wi-Fi here. The legacy model still reports 3 payload mismatches in its injected malformed/reorder scenario, also present in original v0.9.1; its inherited assertion allows this. This is not proof of byte-exactness under malformed traffic. The sim2 success footer was corrected to stop claiming zero mismatches; the archived full-normal-run console preserves the earlier text. No full sanitizer rerun. Full simulation does not exercise the actual Objective-C admission callback; the new focused test exercises the portable admission gate. Full fixed 8 Mbps cannot be guaranteed on a link below required wire capacity.
+
+## Not completed
+No measured FPS improvement, new Apple compilation, actual IDR rate reduction, guaranteed 60 FPS, or image-quality PSNR/SSIM results. Sender-side repair scheduling, keyframe burst optimization, detailed decoder epoch confirmation, physical presentation cadence, and long-run stability remain open. The next hardware benchmark should use the same fixed 8 Mbps / nopacing configuration to isolate this patch. A separately controlled pacing comparison can follow.

@@ -1,0 +1,9 @@
+# TelegramLegacy v0.53.1.13 — Global Gesture Handling Fix
+
+User reports all chat views scroll only from outside the message bubble/post. The v0.53.1.12 source contains a native table pan failure dependency on the reply pan, whose touch filter accepts the expanded bubble hitbox. This is a concrete candidate for the symptom, not a proven device root cause. Ordinary UIControl cancellation was also limited to Saved Messages.
+
+Changes: remove the native pan failure dependency; permit simultaneous recognition only between native table pan and reply pan; require both velocity and displacement to favor left-horizontal reply; abandon a reply on vertical displacement; keep ordinary tap and long press, leave round-video timeline implementation unchanged. Use a common message table with control cancellation in conversations and discussion threads, preserving explicit slider tracking. Native directional lock enabled for main conversation. Native pan state, displacement, offset, and content geometry are logged for every main conversation; original Saved Messages metrics remain. No message content is logged. No geometry, media, auth, or installer modifications. Saved Messages geometry-cache bypass retained.
+
+Tradeoffs: simultaneous pan may allow slight vertical movement during diagonal reply; native UIKit behavior, long press, media tap, audio seek, and round-video seeking require device verification. Deliberate round timeline drags remain reserved for seeking. No claim that root cause is proven or regression fixed until device tests.
+
+Build 5319.4, expected baseline v0.53.1.12 with prior installer hotfix. Test bubble/post drag up/down, blank area drag, photos/videos, links, bot buttons, long press, swipe-to-reply, audio seek, round video timeline, discussion threads and Saved Messages. Collect using TG53113-diagnostics.sh.

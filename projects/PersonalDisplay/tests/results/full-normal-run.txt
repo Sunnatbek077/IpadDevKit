@@ -1,0 +1,35 @@
+shared headers identical (8 files)
+[test_core] misc: capped jittered backoff, exit classification, descriptor owner (cancel wakes peer, double-close safe), scheduler spot check passed
+[test_core] gate: newest-session-wins preemption with bounded wait; unresponsive stale session cannot hang the listener passed
+[test_core] test_core: ALL PASSED (413329 checks)
+[test_net] net: listener: normal TCP/UDP handshake, silent half-open, truncated, unknown magic, wrong ACCEPT, duplicate, stale, slow reader passed
+[test_net] net: 100 connect+handshake cycles over loopback: p50 0.10 ms p95 0.26 ms max 2.38 ms; 100/100 sessions started and torn down, 0 leaked connections [LOOPBACK MODEL, not USB/Wi-Fi]
+[test_net] test_net: ALL PASSED (266 checks)
+[test_sender] sender: repair dedupe (3 new, 0 on duplicate), bounded queue rejects overflow, stop with queued work took 0.5 ms with balanced references
+[test_sender] sender: stale not-yet-started delta frames flushed (3) under a starved link so latency cannot grow unboundedly
+[test_sender] test_sender: ALL PASSED (328 checks)
+[test_lifetime] lifetime: 3 concurrent threads + sender thread + stop with queued work, no leak/double free: passed
+[test_lifetime] lifetime: 200x push-then-stop races: passed
+[test_lifetime] test_lifetime: ALL PASSED (567 checks)
+[test_decoder] decoder: 300x teardown with callbacks racing in on another thread (receiver freed+poisoned after close) and a never-retiring session: passed
+[test_decoder] decoder: tokens from an old decoder session cannot reach a newer one: passed
+[test_decoder] test_decoder: ALL PASSED (29591 checks)
+[test_cursor_engine] test_cursor_engine: 69 PASS, 0 FAIL
+[test_playout] test_playout: 6421 PASS, 0 FAIL (steady shown 600, burst overflow handled, avg delay clean 8.0 ms noisy 11.1 ms)
+[test_quarantine] test_quarantine: 12028 PASS, 0 FAIL (async controllers created 2005, forced-sync 996, destroyed 9)
+[test_content] test_content: 194 PASS, 0 FAIL
+[test_wireless_gate] wireless gate: bounded deferral, resume without packet, head ordering, parity accounting PASS
+[sim2] low capacity 5 Mbps, adaptive  unique-FPS mean  55.1 p5   1.0 min    0 | active gap p99  33.0 max  505.7 ms | frames sent  2396 deliv  2096 | keys  10 IDR req  14 acc   9 | recov n= 5 p50   355 max   3907 ms | wire   3.0 Mbps retx 1.37 MB | bitrate chg  4 final 1440 kbps | linkdrop 2182 mal   0 | acct fps  52.6 (missing rpt 0) | viol 0 mism 0 | maxQ 2 repQ 219KB
+[sim2] long idle 20 s then motion     unique-FPS mean  28.4 p5   0.0 min    0 | active gap p99  25.9 max 20016.2 ms | frames sent  1200 deliv  1199 | keys   1 IDR req   0 acc   0 | recov n= 0 p50     0 max      0 ms | wire   4.0 Mbps retx 0.00 MB | bitrate chg  0 final 6000 kbps | linkdrop    0 mal   0 | acct fps  29.6 (missing rpt 0) | viol 0 mism 0 | maxQ 2 repQ 0KB
+[sim2] sim2: ALL ASSERTIONS PASSED (0 dependency violations, 0 payload mismatches, receiver/sender memory bounded)
+[old_unit] flow: isolated burst ignored, sustained overload reduced, recovery passed
+[old_unit] repair: invalid ranges, exact 3x byte budget and age limit passed
+[old_unit] receiver: malformed datagram rejection and release passed
+[old_sim] 250 ms total blackout              sent 3600 del 3600 (100.0%) keys   6 | lost-events   0 idrReq   0/  0 honored   0 | nack    40 retx   273 fec  9117 | lat p50   6.3 p95   12.1 p99   14.4 | maxGap  283.9 ms gaps>50:  3 >100:  1 | rxMem 0.4 MB | VIOL 0 BAD 0 | wire 10.4 Mbps
+[old_sim] 3% loss, 12ms base delay           sent 3600 del 3577 (99.4%) keys  10 | lost-events   4 idrReq   4/  4 honored   4 | nack  2150 retx  6538 fec  9638 | lat p50  20.1 p95   61.5 p99   72.5 | maxGap  192.9 ms gaps>50:257 >100:  8 | rxMem 0.6 MB | VIOL 0 BAD 0 | wire 11.9 Mbps
+[old_sim] ALL ASSERTIONS PASSED (0 dependency violations, 0 payload mismatches, memory bounded)
+log parser fixture:
+   rx 17.20 Mbps mean, lost frames logged 0, rss last/peak 88.0/90.0 MiB, cpu mean 35.0%
+   recovery (episodes,requests,confirmed,failed,merged) = (1, 1, 1, 0, 0)
+   SUMMARY exit="host sent BYE" {'exit': 'host sent BYE', 'duration_s': 4.0, 'transport': 'UDP', 'completed': 240, 'lost': 0, 'presented': 239, 'decodeErr': 0, 'overflow': 0, 'stalls': 0, 'vsyncMissed': 1}
+ALL TESTS PASSED

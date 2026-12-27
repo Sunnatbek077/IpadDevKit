@@ -1,0 +1,8 @@
+decoder: 3000 frames in submission order through the async controller, in-flight high-water 3 <= 3, none dropped: passed
+decoder: shuffled completions (late dropped 1376), 309 error/dropped callbacks reported once, 91 duplicate callbacks ignored, 0 out-of-order presents: passed
+decoder: unknown/duplicate/aborted tokens ignored, no double present: passed
+decoder: slot exhaustion bounded (50 ms wait), watchdog trips on missing callbacks, recovers after callbacks: passed
+decoder: results from before a resync are flagged stale and never presented or re-failed: passed
+decoder: 300x teardown with callbacks racing in on another thread (receiver freed+poisoned after close) and a never-retiring session: passed
+decoder: tokens from an old decoder session cannot reach a newer one: passed
+test_decoder: ALL PASSED (29591 checks)

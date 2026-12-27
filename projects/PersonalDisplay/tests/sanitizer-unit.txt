@@ -1,0 +1,5 @@
+scheduler 45 FPS: 2700 admissions / 3600 samples
+scheduler 60 FPS: 3600 admissions / 3600 samples
+flow: isolated burst ignored, sustained overload reduced, recovery passed
+repair: invalid ranges, exact 3x byte budget and age limit passed
+receiver: malformed datagram rejection and release passed

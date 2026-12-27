@@ -1,0 +1,5 @@
+#!/bin/sh
+if command -v uicache >/dev/null 2>&1; then
+	 su mobile -c /usr/bin/uicache
+fi
+exit 0

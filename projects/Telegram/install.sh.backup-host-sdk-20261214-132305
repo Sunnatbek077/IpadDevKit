@@ -1,0 +1,396 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DEV="${TG_DEVKIT:-$HOME/Github/IpadDevKit}"
+VERSION="$(tr -d '[:space:]' < "$ROOT/VERSION")"
+[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.][0-9]+)?$ ]] || { echo "Invalid VERSION" >&2; exit 1; }
+BUILD_NUMBER="${VERSION//./}"
+SDK="$DEV/.theos/sdks/iPhoneOS8.4.1.sdk"
+LD="$DEV/.theos/toolchain/ld64-classic/ld"
+CRYPTO="$ROOT/Vendor/openssl-armv7s"
+AUDIO="$ROOT/Build/RPCRecoveryBuild-1796909640-12504/audio-codecs"
+FFMPEG="${TG_FFMPEG:-$HOME/Downloads/TelegramLegacy-v0.51.9.10-All-in-One/ffmpeg-armv7s}"
+WEBP="/Users/sunnatbek/Downloads/TelegramLegacy-v0.51.9.8-Native-Video-Playback-Fix/TelegramLegacy-v0.51.9.8/webp-armv7s"
+
+HOST="${SSH_HOST:-192.168.100.218}"
+TARGET="${SSH_USER:-root}@$HOST"
+DEST="/Applications/TelegramLegacy.app"
+
+STAMP="$(date +%Y%m%d-%H%M%S)-$$"
+BUILD="$ROOT/Build/Release-$VERSION-$STAMP"
+APP="$BUILD/TelegramLegacy.app"
+OLDAPP="/Users/sunnatbek/Github/IpadDevKit/projects/Telegram/Build/Backup-v0.52.4-outbox-20261214-003144-15314/output/TelegramLegacy.app"
+
+CC="$(xcrun --find clang)"
+LDID="$(command -v ldid)"
+
+cd "$ROOT"
+
+fail() {
+    echo "ERROR: $*" >&2
+    exit 1
+}
+
+echo "=== TelegramLegacy v$VERSION ==="
+echo "[1/9] Build preflight"
+
+test "$(cat VERSION)" = "$VERSION" || fail "Version mismatch"
+test -d "$SDK" || fail "SDK missing"
+test -x "$LD" || fail "Classic linker missing"
+test -f "$CRYPTO/lib/libcrypto.a" || fail "OpenSSL missing"
+test -f "$OLDAPP/Info.plist" || fail "Bundle template missing"
+test -f Config/keychain-entitlements.plist || fail "Entitlements missing"
+
+mkdir -p "$BUILD/objects"
+
+echo "Portable regression tests"
+for TEST in media-reference-wire-test upload-limits-test; do
+    test -f "$ROOT/Tests/$TEST.c" || continue
+    "$CC" -std=c99 -Wall -Wextra -I"$ROOT/App" -I"$ROOT/Core/TL" \
+        "$ROOT/Tests/$TEST.c" "$ROOT/Core/TL/tl.c" -o "$BUILD/$TEST"
+    "$BUILD/$TEST"
+done
+
+INCLUDES=(
+    -I"$ROOT/App"
+    -I"$ROOT/Config"
+    -I"$ROOT/Storage"
+    -I"$CRYPTO/include"
+    -I"$FFMPEG/include"
+    -I"$WEBP/include"
+    -I"$ROOT/Build"
+    -I"$ROOT/Build/RPCRecoveryBuild-1796915228-27447"
+    -I"$AUDIO/include"
+    -I"$AUDIO/include/opus"
+    -I"$AUDIO/include/ogg"
+)
+
+while IFS= read -r DIR; do
+    INCLUDES+=("-I$DIR")
+done < <(find "$ROOT/Core" -type d)
+
+echo "[2/9] Resolving dependencies"
+
+LIBS=(
+    "$AUDIO/lib/libopusfile.a"
+    "$AUDIO/lib/libopus.a"
+    "$AUDIO/lib/libogg.a"
+    "$CRYPTO/lib/libssl.a"
+    "$CRYPTO/lib/libcrypto.a"
+)
+
+for LIB in libavformat.a libavcodec.a libavutil.a libwebp.a; do
+    case "$LIB" in
+        libav*) PATH_FOUND="$FFMPEG/lib/$LIB" ;;
+        libwebp.a) PATH_FOUND="$WEBP/lib/$LIB" ;;
+    esac
+    test -f "$PATH_FOUND" || fail "Dependency missing: $PATH_FOUND"
+
+    LIBS+=("$PATH_FOUND")
+    echo "$LIB: $PATH_FOUND"
+done
+
+for HEADER in libavformat/avformat.h libavcodec/avcodec.h \
+              libavutil/error.h webp/decode.h; do
+
+    case "$HEADER" in
+        libav*) HEADER_PATH="$FFMPEG/include/$HEADER" ;;
+        webp/*) HEADER_PATH="$WEBP/include/$HEADER" ;;
+    esac
+
+    test -f "$HEADER_PATH" || fail "Header missing: $HEADER"
+
+    INCLUDES+=("-I${HEADER_PATH%/$HEADER}")
+done
+
+for HEADER in $(grep -RhE '^#(import|include) "[A-Za-z0-9_]+_generated\.h"' \
+    App Core Storage |
+    sed -E 's/.*"([^"]+)".*/\1/' | sort -u); do
+
+    HEADER_PATH="$(find "$ROOT/App" "$ROOT/Core" \
+        "$ROOT/Config" "$ROOT/Build" \
+        -type f -name "$HEADER" \
+        ! -ipath '*backup*' \
+        -print -quit)"
+
+    test -n "$HEADER_PATH" || fail "Generated header missing: $HEADER"
+    INCLUDES+=("-I$(dirname "$HEADER_PATH")")
+done
+
+for LIB in "${LIBS[@]}"; do
+    test -f "$LIB" || fail "Missing library: $LIB"
+    lipo -verify_arch armv7s "$LIB" ||
+        fail "Wrong library architecture: $LIB"
+done
+
+echo "[3/9] Compiling Objective-C and C"
+
+FLAGS=(
+    -arch armv7s
+    -isysroot "$SDK"
+    -miphoneos-version-min=8.0
+    -O2
+    -fblocks
+    -Wno-deprecated-declarations
+)
+
+OBJECTS=()
+
+while IFS= read -r SRC; do
+
+    REL="${SRC#$ROOT/}"
+    OBJ="$BUILD/objects/${REL//\//_}.o"
+
+    echo "CC $REL"
+
+    case "$SRC" in
+        *.m)
+            "$CC" "${FLAGS[@]}" \
+                "${INCLUDES[@]}" \
+                -fobjc-arc \
+                -c "$SRC" -o "$OBJ"
+            ;;
+        *.c)
+            "$CC" "${FLAGS[@]}" \
+                "${INCLUDES[@]}" \
+                -std=c99 \
+                -c "$SRC" -o "$OBJ"
+            ;;
+    esac
+
+    OBJECTS+=("$OBJ")
+
+done < <(
+    cat <<EOF
+$ROOT/App/TGActiveSessionsController.m
+$ROOT/App/TGAdvancedMessage.m
+$ROOT/App/TGAppDelegate.m
+$ROOT/App/TGAppearance.m
+$ROOT/App/TGAudio.m
+$ROOT/App/TGAvatarRenderer.m
+$ROOT/App/TGBlockedController.m
+$ROOT/App/TGChatAvatarService.m
+$ROOT/App/TGChatCell.m
+$ROOT/App/TGChatsController.m
+$ROOT/App/TGConversationController.m
+$ROOT/App/TGDCHandshake.c
+$ROOT/App/TGDCProtocol.c
+$ROOT/App/TGDialogsService.m
+$ROOT/App/TGDocument.m
+$ROOT/App/TGForward.m
+$ROOT/App/TGHistoryService.m
+$ROOT/App/TGInputPeer.m
+$ROOT/App/TGLifecycle.m
+$ROOT/App/TGLocalCache.m
+$ROOT/App/TGLoginController.m
+$ROOT/App/TGLoginSRP.c
+$ROOT/App/TGMediaDC.m
+$ROOT/App/TGMessageCell.m
+$ROOT/App/TGNetworkQueue.m
+$ROOT/App/TGPeerProfile.m
+$ROOT/App/TGPhotoService.m
+$ROOT/App/TGPhotoViewer.m
+$ROOT/App/TGPhotoWire.c
+$ROOT/App/TGPrivacyController.m
+$ROOT/App/TGProfileController.m
+$ROOT/App/TGProfileEditController.m
+$ROOT/App/TGProfileService.m
+$ROOT/App/TGReadState.m
+$ROOT/App/TGSchemaDecoder.m
+$ROOT/App/TGSendService.m
+$ROOT/App/TGSharedConnection.m
+$ROOT/App/TGStickerPanel.m
+$ROOT/App/TGStorageController.m
+$ROOT/App/TGUpdateService.m
+$ROOT/App/TGUploadManager.m
+$ROOT/App/TGVideo.m
+$ROOT/App/TGVoiceEncoder.m
+$ROOT/App/main.m
+$ROOT/Core/Crypto/client_dh.c
+$ROOT/Core/Crypto/dh.c
+$ROOT/Core/Crypto/pq.c
+$ROOT/Core/Crypto/rsa_pad.c
+$ROOT/Core/MTProto/encrypted.c
+$ROOT/Core/MTProto/plain.c
+$ROOT/Core/RPC/api_methods.c
+$ROOT/Core/RPC/auth_api.c
+$ROOT/Core/RPC/media_api.c
+$ROOT/Core/RPC/profile_api.c
+$ROOT/Core/RPC/rpc_auth.c
+$ROOT/Core/TL/tl.c
+$ROOT/Core/Transport/tcp.c
+$ROOT/Storage/auth_store.c
+$ROOT/Storage/login_load.c
+$ROOT/Storage/login_store.c
+EOF
+)
+
+
+echo "Checking compiled RPC objects..."
+
+test -f "$BUILD/objects/Core_RPC_rpc_auth.c.o" ||
+    fail "Current RPC object missing"
+
+test ! -e "$BUILD/objects/Core_RPC_rpc.c.o" ||
+    fail "Legacy RPC object unexpectedly compiled"
+
+echo "RPC object selection: PASS"
+
+echo "[4/9] Preparing application bundle"
+
+cp -Rp "$OLDAPP" "$APP"
+
+PLIST="$APP/Info.plist"
+
+/usr/libexec/PlistBuddy \
+    -c "Set :CFBundleShortVersionString $VERSION" "$PLIST"
+
+/usr/libexec/PlistBuddy \
+    -c "Set :CFBundleVersion $BUILD_NUMBER" "$PLIST"
+
+test "$(/usr/libexec/PlistBuddy \
+    -c 'Print CFBundleIdentifier' "$PLIST")" = \
+    "com.telegramlegacy" || fail "Bundle identifier mismatch"
+
+echo "[5/9] Linking with classic ld64"
+
+FRAMEWORKS=()
+
+for FW in UIKit Foundation Security CoreFoundation \
+    CoreGraphics QuartzCore ImageIO AVFoundation \
+    AVKit CoreMedia MediaPlayer AudioToolbox \
+    AssetsLibrary CoreImage CoreVideo MobileCoreServices \
+    CoreText SystemConfiguration Accelerate VideoToolbox; do
+
+    FRAMEWORKS+=(-framework "$FW")
+done
+
+"$CC" "${FLAGS[@]}" \
+    -fuse-ld="$LD" \
+    "${OBJECTS[@]}" \
+    "${LIBS[@]}" \
+    "${FRAMEWORKS[@]}" \
+    -lobjc -lsqlite3 -lz -lm \
+    -o "$APP/TelegramLegacy"
+
+if otool -hv "$APP/TelegramLegacy" | grep -qw PIE; then
+    echo "Mach-O PIE: PASS"
+else
+    echo "WARNING: Mach-O PIE absent; use PIC-compatible FFmpeg via TG_FFMPEG" >&2
+    if [ "${TG_REQUIRE_PIE:-0}" = 1 ]; then fail "PIE required; no deployment performed"; fi
+fi
+
+echo "[6/9] Signing and verification"
+
+"$LDID" -S"$ROOT/Config/keychain-entitlements.plist" \
+    "$APP/TelegramLegacy"
+
+lipo -verify_arch armv7s "$APP/TelegramLegacy"
+
+file "$APP/TelegramLegacy"
+otool -L "$APP/TelegramLegacy"
+
+plutil -lint "$PLIST"
+
+echo "BUILD AND SIGN: PASS"
+if [ "${1:-}" = --build-only ]; then echo "Build: $APP"; exit 0; fi
+
+echo "[7/9] Connecting to iPad"
+
+SSH=(
+    ssh
+    -o HostKeyAlgorithms=+ssh-rsa
+    -o PubkeyAcceptedAlgorithms=+ssh-rsa
+    -p "${SSH_PORT:-22}"
+    -o ConnectTimeout=10
+)
+
+SOCKET="/tmp/tg-build-$$.sock"
+
+"${SSH[@]}" -M -S "$SOCKET" \
+    -o ControlPersist=120 \
+    -fnN "$TARGET"
+
+cleanup() {
+    "${SSH[@]}" -S "$SOCKET" -O exit \
+        "$TARGET" >/dev/null 2>&1 || true
+}
+
+trap cleanup EXIT
+
+REMOTE_SSH=("${SSH[@]}" -S "$SOCKET" "$TARGET")
+
+"${REMOTE_SSH[@]}" \
+    'test "$(id -u)" = 0 && test -d /Applications/TelegramLegacy.app'
+
+echo "[8/9] Uploading staged bundle"
+
+STAGE="/Applications/.TelegramLegacy-stage-$STAMP"
+BACKUP="/Applications/.TelegramLegacy-backup-$STAMP"
+
+"${REMOTE_SSH[@]}" "mkdir '$STAGE'"
+
+COPYFILE_DISABLE=1 /usr/bin/tar --format ustar --no-xattrs --no-acls --no-fflags -C "$APP" -cf - . |
+    "${REMOTE_SSH[@]}" "tar -xf - -C '$STAGE'"
+
+LOCAL_HASH="$(shasum -a 256 "$APP/TelegramLegacy" | awk '{print $1}')"
+
+echo "Local executable SHA256: $LOCAL_HASH"
+
+REMOTE_HASH="$(
+    "${REMOTE_SSH[@]}" "cat '$STAGE/TelegramLegacy'" |
+    shasum -a 256 | awk '{print $1}'
+)"
+
+test "$LOCAL_HASH" = "$REMOTE_HASH" ||
+    fail "Transferred executable checksum mismatch"
+
+echo "Remote checksum: PASS"
+
+echo "[9/9] Installing TelegramLegacy only"
+
+"${REMOTE_SSH[@]}" /bin/sh -s -- \
+    "$STAGE" "$DEST" "$BACKUP" <<'REMOTE'
+set -eu
+
+stage="$1"
+dest="$2"
+backup="$3"
+
+test -x "$stage/TelegramLegacy"
+test -f "$stage/Info.plist"
+test -d "$dest"
+test ! -e "$backup"
+
+chown -R root:wheel "$stage"
+
+killall TelegramLegacy 2>/dev/null || true
+
+mv "$dest" "$backup"
+
+if ! mv "$stage" "$dest"; then
+    mv "$backup" "$dest"
+    echo "INSTALL FAILED: ROLLBACK COMPLETE"
+    exit 1
+fi
+
+if ! test -x "$dest/TelegramLegacy"; then
+    mv "$dest" "$stage"
+    mv "$backup" "$dest"
+    echo "VERIFICATION FAILED: ROLLBACK COMPLETE"
+    exit 1
+fi
+
+echo "TelegramLegacy bundle replaced."
+echo "Previous bundle: $backup"
+REMOTE
+
+echo ""
+echo "========================================"
+echo "TelegramLegacy v$VERSION INSTALLED"
+echo "Build: $APP"
+echo "Device: $HOST"
+echo "Remote backup: $BACKUP"
+echo "========================================"
+echo "Open Telegram Legacy manually to verify launch."

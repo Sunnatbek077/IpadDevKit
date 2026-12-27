@@ -1,0 +1,6 @@
+lifetime: queue-sole-owner drain, payload valid for every datagram incl. last data/parity: passed
+lifetime: repair served after txRing-style reference dropped: passed
+lifetime: stale flush / repair expiry / destroy release each reference exactly once: passed
+lifetime: 3 concurrent threads + sender thread + stop with queued work, no leak/double free: passed
+lifetime: 200x push-then-stop races: passed
+test_lifetime: ALL PASSED (567 checks)

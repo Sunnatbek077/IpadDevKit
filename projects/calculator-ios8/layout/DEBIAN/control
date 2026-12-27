@@ -1,0 +1,8 @@
+Package: com.example.calculator-ios8
+Name: Calculator
+Version: 2.0
+Architecture: iphoneos-arm
+Description: Native UIKit calculator for iPad 4 running iOS 8.4.1.
+Maintainer: Local Developer
+Author: Local Developer
+Section: Applications

@@ -1,0 +1,9 @@
+# Engineering experience — v0.52.8.1
+
+- v0.52.8 compiled/linked/signed successfully on the user's Mac. SSH to root@192.168.100.218:22 timed out after build. Never reapply an already applied patch or rebuild a verified bundle just because network deployment failed. New deploy-only mode uses explicit current-version build path and executable/plist hash record created after signing; old builds without record are not accepted.
+- iOS 8 SSH commands that must not consume shell script stdin use `ssh -n`; archive streams and remote scripts intentionally retain stdin. Keep RSA compatibility scoped to target, host verification enabled. Avoid remote awk; parse on Mac if needed. Never use global uicache/respring.
+- Existing host compiler regression test flags use xcrun macOS SDK and explicit -isysroot; target remains separate iOS 8.4.1 ARMv7s classic linker. Explicit source manifest retained; this release adds no translation units.
+- Prior warnings: six Objective-C and TAR metadata issues removed from observed v0.52.8 log. FFmpeg PIE warning and installer PIE-absent diagnostic refer to the same unresolved condition. Do not silence via -no_pie; TG_FFMPEG can select a validated compatible build. TG_REQUIRE_PIE=1 remains opt-in.
+- User reports global bot search absent; source confirms local-only tgKnownRows. Add actual contacts.search, not a second local filter. Scope remote results to query generation and active account. Keep old username resolution and media engine.
+- Bot callback activation previously only through long press. Grid layout must contribute to height cache, avoid comment overlap, clear cell reuse targets and exclude keyboard touches from reply-pan/long-press interception.
+- v0.52.7.1 1700 MiB runtime test explicitly deferred; do not mark it PASS. No additional media-limit changes in this patch.

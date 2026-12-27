@@ -1,0 +1,12 @@
+proto: HELLO/cursor/report-size round trips and malformed-shape rejection passed
+recovery: single epoch, RTT-aware exponential bounded retries, confirmation, stale/duplicate/in-flight/storm handling passed
+sendq: exact reassembly, wire rate within 5%, burst<=4 datagrams, bounded queues, stale flush, repair dedup/budget/expiry/fairness, refcounts balanced passed
+cc: hysteresis, severe/sustained decrease, 4 s hold-down, slow additive recovery, no probing when content-limited, decoder!=loss, idle ignored, fixed mode, floor visible passed
+decslots: bounded in-flight, abort-vs-late-callback safe, duplicate/bogus tokens ignored, epoch staleness, wrap-safe ordering, 2000 threaded rounds passed
+log: bounded rotation (3 files, 11600 bytes total of max 12000), 512 written, 1888 dropped under 4-thread burst, rss/cpu helpers passed
+cursor: negative origins, HiDPI independence, stale epoch/seq rejection, local prediction + reconciliation, snap/ease, visibility gating passed
+rxacct: cumulative accounting exact across missing/reordered/duplicate reports; legacy fallback flagged; max-of-report-p99 labelled passed
+msg: fragmentation-independent parsing, oversize/bad-magic/range rejection, 200k random-byte iterations passed
+misc: capped jittered backoff, exit classification, descriptor owner (cancel wakes peer, double-close safe), scheduler spot check passed
+gate: newest-session-wins preemption with bounded wait; unresponsive stale session cannot hang the listener passed
+test_core: ALL PASSED (413329 checks)

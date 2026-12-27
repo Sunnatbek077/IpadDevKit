@@ -1,0 +1,17 @@
+#import <UIKit/UIKit.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <unistd.h>
+static BOOL readAll(int fd,void *p,size_t n){while(n){ssize_t k=recv(fd,p,n,0);if(k<=0)return NO;p=(char*)p+k;n-=k;}return YES;}
+@interface App : UIResponder <UIApplicationDelegate>
+@property(strong,nonatomic) UIWindow *window;
+@property(strong,nonatomic) UIImageView *screen;
+@property(strong,nonatomic) UILabel *status;
+@end
+@implementation App
+-(BOOL)application:(UIApplication*)app didFinishLaunchingWithOptions:(NSDictionary*)opts{
+ self.window=[[UIWindow alloc]initWithFrame:[UIScreen mainScreen].bounds];UIViewController *vc=[UIViewController new];self.window.rootViewController=vc;vc.view.backgroundColor=[UIColor blackColor];self.screen=[[UIImageView alloc]initWithFrame:vc.view.bounds];self.screen.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;self.screen.contentMode=UIViewContentModeScaleAspectFit;[vc.view addSubview:self.screen];self.status=[[UILabel alloc]initWithFrame:vc.view.bounds];self.status.autoresizingMask=self.screen.autoresizingMask;self.status.textColor=[UIColor whiteColor];self.status.textAlignment=NSTextAlignmentCenter;self.status.text=@"Waiting on TCP port 8766";[vc.view addSubview:self.status];[self.window makeKeyAndVisible];app.idleTimerDisabled=YES;
+ dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT,0),^{[self listen];});return YES;}
+-(void)listen{int s=socket(AF_INET,SOCK_STREAM,0);int yes=1;setsockopt(s,SOL_SOCKET,SO_REUSEADDR,&yes,sizeof(yes));struct sockaddr_in a={0};a.sin_family=AF_INET;a.sin_port=htons(8766);a.sin_addr.s_addr=INADDR_ANY;if(s<0||bind(s,(void*)&a,sizeof(a))||listen(s,1)){if(s>=0)close(s);dispatch_async(dispatch_get_main_queue(),^{self.status.text=@"Listener failed";});return;}while(1){int fd=accept(s,NULL,NULL);if(fd<0)break;struct timeval timeout={10,0};setsockopt(fd,SOL_SOCKET,SO_RCVTIMEO,&timeout,sizeof(timeout));while(1){@autoreleasepool{uint32_t n;if(!readAll(fd,&n,4))break;n=ntohl(n);if(!n||n>32*1024*1024)break;NSMutableData *d=[NSMutableData dataWithLength:n];if(!readAll(fd,d.mutableBytes,n))break;UIImage *im=[UIImage imageWithData:d];if(!im)break;dispatch_sync(dispatch_get_main_queue(),^{self.screen.image=im;self.status.hidden=YES;});}}close(fd);dispatch_async(dispatch_get_main_queue(),^{self.status.hidden=NO;self.status.text=@"Disconnected — waiting";});}close(s);}
+@end
+int main(int argc,char **argv){@autoreleasepool{return UIApplicationMain(argc,argv,nil,NSStringFromClass([App class]));}}

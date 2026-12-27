@@ -1,0 +1,101 @@
+#import <Cocoa/Cocoa.h>
+#import <CoreGraphics/CoreGraphics.h>
+#import <ImageIO/ImageIO.h>
+#import <objc/message.h>
+
+// PD_TYPED_VIRTUAL_DISPLAY
+
+@interface CGVirtualDisplay : NSObject
+- (instancetype)initWithDescriptor:(id)descriptor;
+- (BOOL)applySettings:(id)settings;
+- (CGDirectDisplayID)displayID;
+@end
+
+@interface CGVirtualDisplayMode : NSObject
+- (instancetype)initWithWidth:(unsigned int)width
+                       height:(unsigned int)height
+                  refreshRate:(double)refreshRate;
+@end
+
+
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <unistd.h>
+#include <signal.h>
+static BOOL sendAll(int fd,const void *p,size_t n){while(n){ssize_t k=send(fd,p,n,0);if(k<=0)return NO;p=(const char*)p+k;n-=k;}return YES;}
+int main(int argc,const char **argv){@autoreleasepool{
+ if(argc!=7){fprintf(stderr,"usage: host IP PORT WIDTH HEIGHT FPS extend|mirror\n");return 1;}
+ int w=atoi(argv[3]),h=atoi(argv[4]),fps=atoi(argv[5]),port=atoi(argv[2]); if(w<1||h<1||w>8192||h>8192||fps<1||fps>240||port<1||port>65535)return 2;
+ if(!CGPreflightScreenCaptureAccess()){CGRequestScreenCaptureAccess();fprintf(stderr,"Grant Screen Recording permission and restart.\n");return 3;}
+ CGDirectDisplayID did=CGMainDisplayID(); __attribute__((objc_precise_lifetime)) id display=nil;
+ if(!strcmp(argv[6],"extend")){
+ Class D=NSClassFromString(@"CGVirtualDisplayDescriptor"), V=NSClassFromString(@"CGVirtualDisplay"), S=NSClassFromString(@"CGVirtualDisplaySettings"), M=NSClassFromString(@"CGVirtualDisplayMode"); if(!D||!V||!S||!M){fprintf(stderr,"Virtual display API unavailable\n");return 4;}
+ @try {id d=[D new]; [d setValue:@"Personal Display" forKey:@"name"]; [d setValue:@(w) forKey:@"maxPixelsWide"];[d setValue:@(h) forKey:@"maxPixelsHigh"];[d setValue:@(0x1234) forKey:@"vendorID"];[d setValue:@(0x5678) forKey:@"productID"];[d setValue:@(1) forKey:@"serialNum"];[d setValue:[NSValue valueWithSize:NSMakeSize(197,148)] forKey:@"sizeInMillimeters"];[d setValue:dispatch_get_main_queue() forKey:@"queue"];
+ display=[(CGVirtualDisplay *)[V alloc] initWithDescriptor:d]; id m=[(CGVirtualDisplayMode *)[M alloc] initWithWidth:(unsigned int)w height:(unsigned int)h refreshRate:(double)fps];id s=[S new];[s setValue:@[m] forKey:@"modes"];[s setValue:@NO forKey:@"hiDPI"];
+NSLog(@"[PD] Virtual display: %@", display);
+NSLog(@"[PD] Virtual mode: %@", m);
+NSLog(@"[PD] Settings: %@", s);
+
+if (!display) {
+    NSLog(@"[PD ERROR] Display initialization failed");
+    return 5;
+}
+
+if (!m) {
+    NSLog(@"[PD ERROR] Mode initialization failed");
+    return 5;
+}
+
+BOOL applied = [(CGVirtualDisplay *)display applySettings:s];
+
+NSLog(@"[PD] applySettings result: %d", applied);
+
+if (!applied) {
+    NSLog(@"[PD ERROR] Virtual display rejected settings");
+    return 5;
+}
+did=[(CGVirtualDisplay *)display displayID];} @catch(NSException *e){NSLog(@"Virtual display failed: %@",e);return 5;}
+ }else if(strcmp(argv[6],"mirror"))return 2;
+ signal(SIGPIPE,SIG_IGN);int fd=socket(AF_INET,SOCK_STREAM,0);struct sockaddr_in a={0};a.sin_family=AF_INET;a.sin_port=htons(port);if(inet_pton(AF_INET,argv[1],&a.sin_addr)!=1||connect(fd,(void*)&a,sizeof(a))){perror("connect");return 6;}
+ fprintf(stderr,"Connected; display %u\n",did);while(1){@autoreleasepool{CFAbsoluteTime start=CFAbsoluteTimeGetCurrent();CGImageRef im=CGDisplayCreateImage(did);if(!im){fprintf(stderr,"Capture failed\n");break;}CGColorSpaceRef cs=CGColorSpaceCreateDeviceRGB();CGContextRef ctx=CGBitmapContextCreate(NULL,w,h,8,w*4,cs,(CGBitmapInfo)kCGImageAlphaPremultipliedLast);CGColorSpaceRelease(cs);if(!ctx){CGImageRelease(im);break;}CGContextDrawImage(ctx,CGRectMake(0,0,w,h),im);
+CGImageRelease(im);
+
+// PD_DRAW_CURSOR
+CGEventRef event = CGEventCreate(NULL);
+if (event) {
+    CGPoint mouse = CGEventGetLocation(event);
+    CFRelease(event);
+
+    CGRect bounds = CGDisplayBounds(did);
+
+    if (CGRectContainsPoint(bounds, mouse)) {
+        CGFloat x = (mouse.x - bounds.origin.x)
+                    * w / bounds.size.width;
+        CGFloat y = h - (mouse.y - bounds.origin.y)
+                    * h / bounds.size.height;
+
+        CGContextSaveGState(ctx);
+        CGContextTranslateCTM(ctx, x, y);
+
+        CGContextBeginPath(ctx);
+        CGContextMoveToPoint(ctx, 0, 0);
+        CGContextAddLineToPoint(ctx, 0, -19);
+        CGContextAddLineToPoint(ctx, 5, -14);
+        CGContextAddLineToPoint(ctx, 9, -22);
+        CGContextAddLineToPoint(ctx, 12, -20);
+        CGContextAddLineToPoint(ctx, 8, -12);
+        CGContextAddLineToPoint(ctx, 15, -12);
+        CGContextClosePath(ctx);
+
+        CGContextSetRGBFillColor(ctx, 0, 0, 0, 1);
+        CGContextSetRGBStrokeColor(ctx, 1, 1, 1, 1);
+        CGContextSetLineWidth(ctx, 1.5);
+        CGContextDrawPath(ctx, kCGPathFillStroke);
+
+        CGContextRestoreGState(ctx);
+    }
+}
+
+CGImageRef scaled=
+CGBitmapContextCreateImage(ctx);CGContextRelease(ctx);NSMutableData *data=[NSMutableData data];CGImageDestinationRef dest=CGImageDestinationCreateWithData((__bridge CFMutableDataRef)data,CFSTR("public.jpeg"),1,NULL);CGImageDestinationAddImage(dest,scaled,(__bridge CFDictionaryRef)@{(__bridge NSString*)kCGImageDestinationLossyCompressionQuality:@0.8});BOOL ok=CGImageDestinationFinalize(dest);CFRelease(dest);CGImageRelease(scaled);if(!ok||data.length>32*1024*1024)break;uint32_t n=htonl((uint32_t)data.length);if(!sendAll(fd,&n,4)||!sendAll(fd,data.bytes,data.length))break;double wait=1.0/fps-(CFAbsoluteTimeGetCurrent()-start);if(wait>0)[NSThread sleepForTimeInterval:wait];}}close(fd);NSLog(@"Disconnected %@",display);return 0;}}

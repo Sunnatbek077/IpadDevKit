@@ -1,0 +1,15 @@
+In file included from /tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_lifetime.c:12:
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_sender.h: In function 'pds_repair':
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_sender.h:85:5: warning: this 'if' clause does not guard... [-Wmisleading-indentation]
+   85 |     if (n) pds_wake(s); return n;
+      |     ^~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_sender.h:85:25: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'if'
+   85 |     if (n) pds_wake(s); return n;
+      |                         ^~~~~~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_lifetime.c: In function 'mk':
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_lifetime.c:22:5: warning: this 'for' clause does not guard... [-Wmisleading-indentation]
+   22 |     for (uint32_t i = 0; i < len; i++) b->data[i] = pat(seq, i); __atomic_add_fetch(&gAlive, 1, __ATOMIC_RELAXED); return b;
+      |     ^~~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_lifetime.c:22:66: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'for'
+   22 |     for (uint32_t i = 0; i < len; i++) b->data[i] = pat(seq, i); __atomic_add_fetch(&gAlive, 1, __ATOMIC_RELAXED); return b;
+      |                                                                  ^~~~~~~~~~~~~~~~~~

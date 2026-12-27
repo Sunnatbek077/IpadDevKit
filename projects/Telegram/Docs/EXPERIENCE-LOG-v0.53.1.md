@@ -1,0 +1,6 @@
+# Engineering experience — v0.53.1
+- Do not route a forum topic through ordinary getHistory or reuse the channel-comments composer without adapting its thread identity, permission checks, draft and Outbox keys. Topic writes are deliberately disabled in this candidate.
+- Topic-list cursor includes top message ID, topic ID and correct date (creation vs top message date according to server ordering). If the response cannot provide a verified cursor, stop rather than loop. Count may be partial in unusual server responses.
+- Read-only history uses server-scoped getReplies; the existing conversion helper retains media/formatting and strips bot/comment action metadata. Peer and explicit top ID checked before rendering; root 1 is General. Verify actual General history, nested replies, hidden topics and cross-topic quotes on device.
+- Source API schema is not identical in format to bundled TLSchema.json. Validate the inherited bundle at build time; never silently ignore a mismatch. Portable fixture test is not a substitute for real bundle verification.
+- Reuse existing universal install workflow. No changes to signing, account data, media transfer, SSH, shared dependencies or other apps. FFmpeg PIE warning remains unresolved.

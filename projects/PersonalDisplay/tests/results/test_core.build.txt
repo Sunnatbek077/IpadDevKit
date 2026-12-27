@@ -1,0 +1,147 @@
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_core.c: In function 'smp':
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_core.c:133:5: warning: missing initializer for field 'sentFrames' of 'PDCCSample' [-Wmissing-field-initializers]
+  133 |     PDCCSample s = { now, 250, fr, lost, nacks, reasm, decq, 250 * 1000 / 8 * 5, 14000, rtt, sentKbps }; return s;
+      |     ^~~~~~~~~~
+In file included from /tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_core.c:15:
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_cc.h:23:14: note: 'sentFrames' declared here
+   23 |     uint32_t sentFrames;       // frames the HOST sent in the interval (host-side); lets a collapse be told apart from an idle screen
+      |              ^~~~~~~~~~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_core.c: In function 't_cc':
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_core.c:137:5: warning: missing initializer for field 'sentFrames' of 'PDCCSample' [-Wmissing-field-initializers]
+  137 |     o = pdcc_update(&c, &(PDCCSample){ t, 250, 15, 0, 0, 3000, 0, 250 * 1000 / 8 * 5, 14000, 5, 6000 }); CHECK(!o.changed);
+      |     ^
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_cc.h:23:14: note: 'sentFrames' declared here
+   23 |     uint32_t sentFrames;       // frames the HOST sent in the interval (host-side); lets a collapse be told apart from an idle screen
+      |              ^~~~~~~~~~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_core.c:141:5: warning: missing initializer for field 'sentFrames' of 'PDCCSample' [-Wmissing-field-initializers]
+  141 |     t += .25; o = pdcc_update(&c, &(PDCCSample){ t, 250, 15, 1, 5, 20000, 0, 250 * 1000 / 8 * 5, 14000, 5, 6000 }); CHECK(!o.changed);                  // a single bad report: hysteresis
+      |     ^
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_cc.h:23:14: note: 'sentFrames' declared here
+   23 |     uint32_t sentFrames;       // frames the HOST sent in the interval (host-side); lets a collapse be told apart from an idle screen
+      |              ^~~~~~~~~~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_core.c:142:5: warning: missing initializer for field 'sentFrames' of 'PDCCSample' [-Wmissing-field-initializers]
+  142 |     t += .25; o = pdcc_update(&c, &(PDCCSample){ t, 250, 15, 0, 0, 3000, 0, 250 * 1000 / 8 * 5, 14000, 5, 6000 }); CHECK(!o.changed && c.bad == 0);   // recovered by itself
+      |     ^
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_cc.h:23:14: note: 'sentFrames' declared here
+   23 |     uint32_t sentFrames;       // frames the HOST sent in the interval (host-side); lets a collapse be told apart from an idle screen
+      |              ^~~~~~~~~~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_core.c:143:5: warning: missing initializer for field 'sentFrames' of 'PDCCSample' [-Wmissing-field-initializers]
+  143 |     t += 1; o = pdcc_update(&c, &(PDCCSample){ t, 250, 15, 1, 6, 40000, 0, 250 * 1000 / 8 * 5, 14000, 5, 6000 }); t += .25;
+      |     ^
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_cc.h:23:14: note: 'sentFrames' declared here
+   23 |     uint32_t sentFrames;       // frames the HOST sent in the interval (host-side); lets a collapse be told apart from an idle screen
+      |              ^~~~~~~~~~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_core.c:144:5: warning: missing initializer for field 'sentFrames' of 'PDCCSample' [-Wmissing-field-initializers]
+  144 |     o = pdcc_update(&c, &(PDCCSample){ t, 250, 15, 1, 6, 40000, 0, 250 * 1000 / 8 * 5, 14000, 5, 6000 }); CHECK(o.changed && o.kbps == 5100 && o.kind == CC_DECREASE);   // two bad -> x0.85
+      |     ^
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_cc.h:23:14: note: 'sentFrames' declared here
+   23 |     uint32_t sentFrames;       // frames the HOST sent in the interval (host-side); lets a collapse be told apart from an idle screen
+      |              ^~~~~~~~~~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_core.c:145:5: warning: missing initializer for field 'sentFrames' of 'PDCCSample' [-Wmissing-field-initializers]
+  145 |     t += 1.1; o = pdcc_update(&c, &(PDCCSample){ t, 250, 15, 3, 20, 40000, 0, 250 * 1000 / 8 * 5, 14000, 5, 5000 }); CHECK(o.changed && o.kbps == 3570);               // severe -> x0.70
+      |     ^
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_cc.h:23:14: note: 'sentFrames' declared here
+   23 |     uint32_t sentFrames;       // frames the HOST sent in the interval (host-side); lets a collapse be told apart from an idle screen
+      |              ^~~~~~~~~~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_core.c:148:5: warning: missing initializer for field 'sentFrames' of 'PDCCSample' [-Wmissing-field-initializers]
+  148 |     for (int i = 0; i < 200; i++) { t += .25; o = pdcc_update(&c, &(PDCCSample){ t, 250, 15, 0, 0, 3000, 0, 250 * 1000 / 8 * 5, 14000, 5, c.kbps }); if (o.changed) { CHECK(o.kind == CC_INCREASE); CHECK(t - tdec >= 4.0); tdec = t; incs++; CHECK(c.kbps > lastKbps && c.kbps <= lastKbps * 1.05 + 1); lastKbps = c.kbps; } }
+      |     ^~~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_cc.h:23:14: note: 'sentFrames' declared here
+   23 |     uint32_t sentFrames;       // frames the HOST sent in the interval (host-side); lets a collapse be told apart from an idle screen
+      |              ^~~~~~~~~~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_core.c:150:5: warning: missing initializer for field 'sentFrames' of 'PDCCSample' [-Wmissing-field-initializers]
+  150 |     int before = c.kbps; for (int i = 0; i < 100; i++) { t += .25; o = pdcc_update(&c, &(PDCCSample){ t, 250, 15, 0, 0, 3000, 0, 250 * 1000 / 8 * 5, 14000, 5, c.kbps * 0.2 }); } CHECK(c.kbps == before);   // content-limited: does not probe
+      |     ^~~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_cc.h:23:14: note: 'sentFrames' declared here
+   23 |     uint32_t sentFrames;       // frames the HOST sent in the interval (host-side); lets a collapse be told apart from an idle screen
+      |              ^~~~~~~~~~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_core.c:152:5: warning: missing initializer for field 'sentFrames' of 'PDCCSample' [-Wmissing-field-initializers]
+  152 |     PDCC d; pdcc_init(&d, 6000, 1000, 8000, 0); for (int i = 0; i < 40; i++) { o = pdcc_update(&d, &(PDCCSample){ 200 + i * .25, 250, 15, 1, 0, 3000, 4, 250 * 1000 / 8 * 5, 14000, 5, 6000 }); CHECK(!o.changed); } CHECK(d.decoderSamples == 40 && d.kbps == 6000);
+      |     ^~~~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_cc.h:23:14: note: 'sentFrames' declared here
+   23 |     uint32_t sentFrames;       // frames the HOST sent in the interval (host-side); lets a collapse be told apart from an idle screen
+      |              ^~~~~~~~~~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_core.c:154:5: warning: missing initializer for field 'sentFrames' of 'PDCCSample' [-Wmissing-field-initializers]
+  154 |     PDCC e; pdcc_init(&e, 6000, 1000, 8000, 0); for (int i = 0; i < 100; i++) { o = pdcc_update(&e, &(PDCCSample){ 300 + i * .25, 250, 0, 0, 0, 0, 0, 0, 0, 5, 0 }); CHECK(!o.changed && o.kind == CC_IDLE); } CHECK(e.kbps == 6000 && e.good == 0);
+      |     ^~~~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_cc.h:23:14: note: 'sentFrames' declared here
+   23 |     uint32_t sentFrames;       // frames the HOST sent in the interval (host-side); lets a collapse be told apart from an idle screen
+      |              ^~~~~~~~~~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_core.c:156:5: warning: missing initializer for field 'sentFrames' of 'PDCCSample' [-Wmissing-field-initializers]
+  156 |     PDCC f; pdcc_init(&f, 8000, 8000, 8000, 1); for (int i = 0; i < 20; i++) { o = pdcc_update(&f, &(PDCCSample){ 400 + i, 250, 15, 5, 40, 90000, 0, 0, 0, 5, 8000 }); CHECK(!o.changed); }
+      |     ^~~~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_cc.h:23:14: note: 'sentFrames' declared here
+   23 |     uint32_t sentFrames;       // frames the HOST sent in the interval (host-side); lets a collapse be told apart from an idle screen
+      |              ^~~~~~~~~~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_core.c:157:5: warning: missing initializer for field 'sentFrames' of 'PDCCSample' [-Wmissing-field-initializers]
+  157 |     PDCC g; pdcc_init(&g, 1100, 1000, 8000, 0); for (int i = 0; i < 30; i++) o = pdcc_update(&g, &(PDCCSample){ 500 + i * 1.2, 250, 15, 3, 20, 90000, 0, 0, 0, 5, 1000 }); CHECK(g.kbps == 1000 && o.atFloor && g.floorSince > 0);
+      |     ^~~~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_cc.h:23:14: note: 'sentFrames' declared here
+   23 |     uint32_t sentFrames;       // frames the HOST sent in the interval (host-side); lets a collapse be told apart from an idle screen
+      |              ^~~~~~~~~~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_core.c:159:5: warning: missing initializer for field 'sentFrames' of 'PDCCSample' [-Wmissing-field-initializers]
+  159 |     PDCC h; pdcc_init(&h, 6000, 1000, 8000, 0); (void)pdcc_update(&h, &(PDCCSample){ 600, 250, 15, 0, 0, 3000, 0, 0, 0, 5, 6000 }); int dec = 0;
+      |     ^~~~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_cc.h:23:14: note: 'sentFrames' declared here
+   23 |     uint32_t sentFrames;       // frames the HOST sent in the interval (host-side); lets a collapse be told apart from an idle screen
+      |              ^~~~~~~~~~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_core.c:160:5: warning: missing initializer for field 'sentFrames' of 'PDCCSample' [-Wmissing-field-initializers]
+  160 |     for (int i = 0; i < 6; i++) { o = pdcc_update(&h, &(PDCCSample){ 601 + i * 1.1, 250, 15, 0, 0, 3000, 0, 0, 0, 80, 6000 }); dec += o.kind == CC_DECREASE; } CHECK(dec >= 1);
+      |     ^~~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_cc.h:23:14: note: 'sentFrames' declared here
+   23 |     uint32_t sentFrames;       // frames the HOST sent in the interval (host-side); lets a collapse be told apart from an idle screen
+      |              ^~~~~~~~~~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_core.c: At top level:
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_core.c:132:19: warning: 'smp' defined but not used [-Wunused-function]
+  132 | static PDCCSample smp(double now, uint32_t fr, uint32_t lost, uint32_t nacks, uint32_t reasm, uint32_t decq, double sentKbps, double rtt) {
+      |                   ^~~
+In file included from /tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_core.c:16:
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_log.h: In function 'pdl_drain.isra':
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_log.h:40:100: warning: '/pd-' directive output may be truncated writing 4 bytes into a region of size between 1 and 300 [-Wformat-truncation=]
+   40 | static inline void pdl_path(char *out, size_t cap, const char *dir, int i) { snprintf(out, cap, "%s/pd-%d.log", dir, i); }
+      |                                                                                                    ^~~~
+In function 'pdl_path',
+    inlined from 'pdl_rotate_locked' at /tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_log.h:44:5,
+    inlined from 'pdl_drain.isra' at /tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_log.h:65:56:
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_log.h:40:97: note: directive argument in the range [-2147483648, 2147483646]
+   40 | static inline void pdl_path(char *out, size_t cap, const char *dir, int i) { snprintf(out, cap, "%s/pd-%d.log", dir, i); }
+      |                                                                                                 ^~~~~~~~~~~~~~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_log.h:40:78: note: 'snprintf' output between 10 and 319 bytes into a destination of size 300
+   40 | static inline void pdl_path(char *out, size_t cap, const char *dir, int i) { snprintf(out, cap, "%s/pd-%d.log", dir, i); }
+      |                                                                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_log.h: In function 'pdl_drain.isra':
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_log.h:40:100: warning: '/pd-' directive output may be truncated writing 4 bytes into a region of size between 1 and 300 [-Wformat-truncation=]
+   40 | static inline void pdl_path(char *out, size_t cap, const char *dir, int i) { snprintf(out, cap, "%s/pd-%d.log", dir, i); }
+      |                                                                                                    ^~~~
+In function 'pdl_path',
+    inlined from 'pdl_rotate_locked' at /tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_log.h:45:47,
+    inlined from 'pdl_drain.isra' at /tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_log.h:65:56:
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_log.h:40:97: note: directive argument in the range [0, 2147483645]
+   40 | static inline void pdl_path(char *out, size_t cap, const char *dir, int i) { snprintf(out, cap, "%s/pd-%d.log", dir, i); }
+      |                                                                                                 ^~~~~~~~~~~~~~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_log.h:40:78: note: 'snprintf' output between 10 and 318 bytes into a destination of size 300
+   40 | static inline void pdl_path(char *out, size_t cap, const char *dir, int i) { snprintf(out, cap, "%s/pd-%d.log", dir, i); }
+      |                                                                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_log.h: In function 'pdl_drain.isra':
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_log.h:40:100: warning: '/pd-' directive output may be truncated writing 4 bytes into a region of size between 1 and 300 [-Wformat-truncation=]
+   40 | static inline void pdl_path(char *out, size_t cap, const char *dir, int i) { snprintf(out, cap, "%s/pd-%d.log", dir, i); }
+      |                                                                                                    ^~~~
+In function 'pdl_path',
+    inlined from 'pdl_rotate_locked' at /tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_log.h:45:81,
+    inlined from 'pdl_drain.isra' at /tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_log.h:65:56:
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_log.h:40:97: note: directive argument in the range [1, 2147483646]
+   40 | static inline void pdl_path(char *out, size_t cap, const char *dir, int i) { snprintf(out, cap, "%s/pd-%d.log", dir, i); }
+      |                                                                                                 ^~~~~~~~~~~~~~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_log.h:40:78: note: 'snprintf' output between 10 and 318 bytes into a destination of size 300
+   40 | static inline void pdl_path(char *out, size_t cap, const char *dir, int i) { snprintf(out, cap, "%s/pd-%d.log", dir, i); }
+      |                                                                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_log.h: In function 'pdl_drain.isra':
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_log.h:40:100: warning: '/pd-' directive output may be truncated writing 4 bytes into a region of size between 1 and 300 [-Wformat-truncation=]
+   40 | static inline void pdl_path(char *out, size_t cap, const char *dir, int i) { snprintf(out, cap, "%s/pd-%d.log", dir, i); }
+      |                                                                                                    ^~~~
+In function 'pdl_path',
+    inlined from 'pdl_open_file_locked' at /tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_log.h:50:18,
+    inlined from 'pdl_drain.isra' at /tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_log.h:66:9:
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_log.h:40:78: note: 'snprintf' output between 10 and 309 bytes into a destination of size 300
+   40 | static inline void pdl_path(char *out, size_t cap, const char *dir, int i) { snprintf(out, cap, "%s/pd-%d.log", dir, i); }
+      |                                                                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

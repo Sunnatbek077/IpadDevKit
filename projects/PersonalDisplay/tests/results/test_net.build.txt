@@ -1,0 +1,21 @@
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_net.c: In function 'tcp_pair':
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_net.c:19:5: warning: this 'if' clause does not guard... [-Wmisleading-indentation]
+   19 |     if (bind(l, (void *)&a, sizeof a) || listen(l, 1)) return -1; socklen_t al = sizeof a; getsockname(l, (void *)&a, &al);
+      |     ^~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_net.c:19:67: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'if'
+   19 |     if (bind(l, (void *)&a, sizeof a) || listen(l, 1)) return -1; socklen_t al = sizeof a; getsockname(l, (void *)&a, &al);
+      |                                                                   ^~~~~~~~~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_net.c: In function 't_connect':
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_net.c:64:5: warning: this 'if' clause does not guard... [-Wmisleading-indentation]
+   64 |     if (fd >= 0) close(fd); for (int i = 0; i < nf; i++) close(fill[i]); close(ls);
+      |     ^~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_net.c:64:29: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'if'
+   64 |     if (fd >= 0) close(fd); for (int i = 0; i < nf; i++) close(fill[i]); close(ls);
+      |                             ^~~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_net.c: In function 'sess':
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_net.c:82:9: warning: this 'if' clause does not guard... [-Wmisleading-indentation]
+   82 |         if (!PD_RLOAD(&t->ignoreCancel) && PD_LOAD(&s->fd.cancel)) break; if (until && pdn_now() > until) break;
+      |         ^~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_net.c:82:75: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'if'
+   82 |         if (!PD_RLOAD(&t->ignoreCancel) && PD_LOAD(&s->fd.cancel)) break; if (until && pdn_now() > until) break;
+      |                                                                           ^~

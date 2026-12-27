@@ -1,0 +1,8 @@
+10 log lines, 1 session(s) with data
+
+== session 1 peer=192.168.1.10 transport=UDP caps=0x7
+   draw FPS mean 59.5 (min window 59.0), offered mean 59.5, 2 windows
+   gap max 40.0 ms, worst-window gap p99 20.0 ms (includes idle), windows with gaps>50ms: 0
+   rx 17.20 Mbps mean, lost frames logged 0, rss last/peak 88.0/90.0 MiB, cpu mean 35.0%
+   recovery (episodes,requests,confirmed,failed,merged) = (1, 1, 1, 0, 0)
+   SUMMARY exit="host sent BYE" {'exit': 'host sent BYE', 'duration_s': 4.0, 'transport': 'UDP', 'completed': 240, 'lost': 0, 'presented': 239, 'decodeErr': 0, 'overflow': 0, 'stalls': 0, 'vsyncMissed': 1}

@@ -1,0 +1,8 @@
+Package: com.personal.display
+Name: PersonalDisplay
+Version: 0.9.1.1
+Architecture: iphoneos-arm
+Description: Personal display prototype
+Maintainer: Developer
+Author: Developer
+Section: Applications

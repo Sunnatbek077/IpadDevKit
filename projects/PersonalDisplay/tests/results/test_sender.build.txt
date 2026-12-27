@@ -1,0 +1,8 @@
+In file included from /tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_sender.c:12:
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_sender.h: In function 'pds_repair':
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_sender.h:85:5: warning: this 'if' clause does not guard... [-Wmisleading-indentation]
+   85 |     if (n) pds_wake(s); return n;
+      |     ^~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/host/pd_sender.h:85:25: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'if'
+   85 |     if (n) pds_wake(s); return n;
+      |                         ^~~~~~

@@ -1,0 +1,639 @@
+#include <stdio.h>
+#import <UIKit/UIKit.h>
+
+#import <CoreMedia/CoreMedia.h>
+#import <QuartzCore/QuartzCore.h>
+#import <VideoToolbox/VideoToolbox.h>
+#import <CoreVideo/CoreVideo.h>
+#import <CoreImage/CoreImage.h>
+
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <unistd.h>
+#include <errno.h>
+
+#define PD_MAGIC 0x50444832
+#define PD_CONFIG 1
+#define PD_FRAME 2
+#define PD_MAX_PACKET (32 * 1024 * 1024)
+
+
+static void PDTrace(const char *message) {
+    FILE *f = fopen(
+        "/var/mobile/PersonalDisplay-runtime.log", "a"
+    );
+    if (f) {
+        fprintf(f, "%s\n", message);
+        fclose(f);
+    }
+    NSLog(@"[PD-RUNTIME] %s", message);
+}
+
+static BOOL readAll(int fd, void *p, size_t n) {
+    while (n) {
+        ssize_t k = recv(fd, p, n, 0);
+
+        if (k < 0 && errno == EINTR)
+            continue;
+
+        if (k <= 0)
+            return NO;
+
+        p = (char *)p + k;
+        n -= k;
+    }
+
+    return YES;
+}
+
+
+
+
+
+@interface App : UIResponder <UIApplicationDelegate>
+
+@property(strong, nonatomic) UIWindow *window;
+@property(strong, nonatomic) UIImageView *screen;
+
+@property(strong, nonatomic) UILabel *status;
+
+@end
+
+
+static void decodedFrame(
+    void *ref,
+    void *frameRef,
+    OSStatus status,
+    VTDecodeInfoFlags flags,
+    CVImageBufferRef image,
+    CMTime pts,
+    CMTime duration
+) {
+    @autoreleasepool {
+        if (status != noErr || !image) {
+            NSLog(@"[VT] Decode error: %d flags=%u",
+                  (int)status, (unsigned)flags);
+            return;
+        }
+
+        App *app = (__bridge App *)ref;
+
+        static CIContext *context = nil;
+        static dispatch_once_t once;
+        dispatch_once(&once, ^{
+            context = [CIContext contextWithOptions:nil];
+        });
+
+        
+        CIImage *ci =
+            [CIImage imageWithCVPixelBuffer:image];
+
+        CGImageRef cg =
+            [context createCGImage:ci
+                          fromRect:ci.extent];
+
+        if (!cg) {
+            NSLog(@"[VT] CoreImage conversion failed");
+            return;
+        }
+
+        UIImage *output =
+            [UIImage imageWithCGImage:cg];
+
+        CGImageRelease(cg);
+
+        
+        static NSObject *renderLock = nil;
+        static UIImage *latestImage = nil;
+        static BOOL renderScheduled = NO;
+        static dispatch_once_t renderOnce;
+
+        dispatch_once(&renderOnce, ^{
+            renderLock = [NSObject new];
+        });
+
+        @synchronized(renderLock) {
+            latestImage = output;
+
+            if (!renderScheduled) {
+                renderScheduled = YES;
+
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    UIImage *image = nil;
+
+                    @synchronized(renderLock) {
+                        image = latestImage;
+                        latestImage = nil;
+                        renderScheduled = NO;
+                    }
+
+                    if (image) {
+                        app.screen.hidden = NO;
+                        app.screen.image = image;
+                        app.status.hidden = YES;
+                    }
+                });
+            }
+        }
+
+
+        static uint64_t frames = 0;
+        static double start = 0;
+
+        double now = CFAbsoluteTimeGetCurrent();
+
+        if (start == 0) {
+            start = now;
+            NSLog(@"[VT] First decoded image: %zux%zu",
+                CVPixelBufferGetWidth(image),
+                CVPixelBufferGetHeight(image));
+        }
+
+        frames++;
+
+        if (now - start >= 2.0) {
+            NSLog(@"[VT] Decoded/rendered FPS: %.1f",
+                  frames / (now - start));
+            frames = 0;
+            start = now;
+        }
+    }
+}
+
+@implementation App
+
+- (BOOL)application:(UIApplication *)app
+didFinishLaunchingWithOptions:(NSDictionary *)opts {
+
+    PDTrace("UIKit initialization");
+    self.window = [[UIWindow alloc]
+        initWithFrame:[UIScreen mainScreen].bounds];
+
+    UIViewController *vc = [UIViewController new];
+
+    self.window.rootViewController = vc;
+    vc.view.backgroundColor = [UIColor blackColor];
+
+    self.screen = [[UIImageView alloc]
+        initWithFrame:vc.view.bounds];
+
+    self.screen.autoresizingMask =
+        UIViewAutoresizingFlexibleWidth |
+        UIViewAutoresizingFlexibleHeight;
+
+    self.screen.contentMode =
+        UIViewContentModeScaleAspectFit;
+
+    [vc.view addSubview:self.screen];
+
+    
+
+    self.status = [[UILabel alloc]
+        initWithFrame:vc.view.bounds];
+
+    self.status.autoresizingMask =
+        self.screen.autoresizingMask;
+
+    self.status.textColor = [UIColor whiteColor];
+    self.status.textAlignment = NSTextAlignmentCenter;
+    self.status.text = @"PersonalDisplay 0.4 - Waiting";
+
+    [vc.view addSubview:self.status];
+
+    [self.window makeKeyAndVisible];
+    PDTrace("Window visible");
+
+    app.idleTimerDisabled = YES;
+
+    
+
+    dispatch_async(
+        dispatch_get_global_queue(
+            DISPATCH_QUEUE_PRIORITY_HIGH, 0),
+        ^{
+            [self listen];
+        }
+    );
+
+    return YES;
+}
+
+
+
+- (void)receiveH264:(int)fd {
+    PDTrace("H264 receiver entered");
+
+    
+
+    CMVideoFormatDescriptionRef format = NULL;
+    VTDecompressionSessionRef decoder = NULL;
+
+    BOOL needsKeyframe = YES;
+    uint64_t frames = 0;
+    CFAbsoluteTime start = CFAbsoluteTimeGetCurrent();
+
+    dispatch_sync(dispatch_get_main_queue(), ^{
+        self.screen.hidden = NO;
+        
+        
+    });
+
+    while (1) {
+        @autoreleasepool {
+
+            uint32_t header[4];
+
+            if (!readAll(fd, header, sizeof(header)))
+                break;
+
+            uint32_t type = ntohl(header[0]);
+            uint32_t length = ntohl(header[1]);
+
+            uint64_t pts =
+                ((uint64_t)ntohl(header[2]) << 32) |
+                ntohl(header[3]);
+
+            if (!length || length > PD_MAX_PACKET)
+                break;
+
+            NSMutableData *data =
+                [NSMutableData dataWithLength:length];
+
+            if (!readAll(fd, data.mutableBytes, length))
+                break;
+
+            const uint8_t *bytes = data.bytes;
+
+            if (type == PD_CONFIG) {
+
+                if (length < 8)
+                    break;
+
+                uint32_t spsLength;
+                uint32_t ppsLength;
+
+                memcpy(&spsLength, bytes, 4);
+                memcpy(&ppsLength, bytes + 4, 4);
+
+                spsLength = ntohl(spsLength);
+                ppsLength = ntohl(ppsLength);
+
+                if (!spsLength || !ppsLength ||
+                    8ULL + spsLength + ppsLength != length)
+                    break;
+
+                const uint8_t *sets[2] = {
+                    bytes + 8,
+                    bytes + 8 + spsLength
+                };
+
+                size_t sizes[2] = {
+                    spsLength,
+                    ppsLength
+                };
+
+                if (decoder) {
+                    VTDecompressionSessionWaitForAsynchronousFrames(decoder);
+                    VTDecompressionSessionInvalidate(decoder);
+                    CFRelease(decoder);
+                    decoder = NULL;
+                }
+
+                if (format) {
+                    CFRelease(format);
+                    format = NULL;
+                }
+
+                OSStatus result =
+                    CMVideoFormatDescriptionCreateFromH264ParameterSets(
+                        kCFAllocatorDefault,
+                        2,
+                        sets,
+                        sizes,
+                        4,
+                        &format
+                    );
+
+                NSLog(@"[PD] H264 configuration: %d",
+                      (int)result);
+
+                needsKeyframe = YES;
+
+                if (result != noErr)
+                    break;
+
+                VTDecompressionOutputCallbackRecord cb = {
+                    decodedFrame,
+                    (__bridge void *)self
+                };
+
+                NSDictionary *attributes = @{
+                    (__bridge NSString *)
+                    kCVPixelBufferPixelFormatTypeKey:
+                    @(kCVPixelFormatType_32BGRA)
+                };
+
+                PDTrace("Creating VT decoder");
+                result = VTDecompressionSessionCreate(
+                    kCFAllocatorDefault,
+                    format,
+                    NULL,
+                    (__bridge CFDictionaryRef)attributes,
+                    &cb,
+                    &decoder
+                );
+
+                NSLog(@"[VT] Session create: %d",
+                      (int)result);
+
+                if (result != noErr || !decoder)
+                    break;
+
+                continue;
+            }
+
+            if (type != PD_FRAME || !format)
+                continue;
+
+            BOOL keyframe = NO;
+            size_t offset = 0;
+
+            while (offset + 4 <= length) {
+
+                uint32_t nalLength;
+
+                memcpy(&nalLength, bytes + offset, 4);
+
+                nalLength = ntohl(nalLength);
+                offset += 4;
+
+                if (!nalLength ||
+                    nalLength > length - offset)
+                    break;
+
+                if ((bytes[offset] & 0x1f) == 5)
+                    keyframe = YES;
+
+                offset += nalLength;
+            }
+
+            if (offset != length)
+                continue;
+
+            if (needsKeyframe && !keyframe)
+                continue;
+
+            CMBlockBufferRef block = NULL;
+
+            OSStatus result =
+                CMBlockBufferCreateWithMemoryBlock(
+                    kCFAllocatorDefault,
+                    NULL,
+                    length,
+                    kCFAllocatorDefault,
+                    NULL,
+                    0,
+                    length,
+                    0,
+                    &block
+                );
+
+            if (result != noErr)
+                break;
+
+            result = CMBlockBufferReplaceDataBytes(
+                bytes, block, 0, length
+            );
+
+            if (result != noErr) {
+                CFRelease(block);
+                break;
+            }
+
+            CMSampleBufferRef sample = NULL;
+
+            CMSampleTimingInfo timing = {
+                kCMTimeInvalid,
+                CMTimeMake((int64_t)pts, 1000000),
+                kCMTimeInvalid
+            };
+
+            size_t sampleSize = length;
+
+            result = CMSampleBufferCreateReady(
+                kCFAllocatorDefault,
+                block,
+                format,
+                1,
+                1,
+                &timing,
+                1,
+                &sampleSize,
+                &sample
+            );
+
+            CFRelease(block);
+
+            if (result != noErr || !sample)
+                break;
+
+            CFArrayRef attachments =
+                CMSampleBufferGetSampleAttachmentsArray(
+                    sample, true
+                );
+
+            if (attachments &&
+                CFArrayGetCount(attachments)) {
+
+                CFMutableDictionaryRef dict =
+                    (CFMutableDictionaryRef)
+                    CFArrayGetValueAtIndex(attachments, 0);
+
+                CFDictionarySetValue(
+                    dict,
+                    kCMSampleAttachmentKey_DisplayImmediately,
+                    kCFBooleanTrue
+                );
+
+                CFDictionarySetValue(
+                    dict,
+                    kCMSampleAttachmentKey_NotSync,
+                    keyframe ? kCFBooleanFalse :
+                               kCFBooleanTrue
+                );
+            }
+
+            VTDecodeInfoFlags info = 0;
+
+            result = VTDecompressionSessionDecodeFrame(
+                decoder,
+                sample,
+                0,
+                NULL,
+                &info
+            );
+
+            CFRelease(sample);
+
+            if (result != noErr) {
+                NSLog(@"[VT] Decode submit error: %d",
+                      (int)result);
+                needsKeyframe = YES;
+                continue;
+            }
+
+            VTDecompressionSessionWaitForAsynchronousFrames(decoder);
+
+            needsKeyframe = NO;
+            frames++;
+
+            double elapsed =
+                CFAbsoluteTimeGetCurrent() - start;
+
+            if (elapsed >= 2.0) {
+
+                NSLog(@"[PD] H264 enqueue FPS: %.1f",
+                      frames / elapsed);
+
+                frames = 0;
+                start = CFAbsoluteTimeGetCurrent();
+            }
+
+            
+        }
+    }
+
+    if (decoder) {
+        VTDecompressionSessionWaitForAsynchronousFrames(decoder);
+        VTDecompressionSessionInvalidate(decoder);
+        CFRelease(decoder);
+    }
+
+    if (format)
+        CFRelease(format);
+
+    
+}
+
+- (void)receiveJPEG:(int)fd firstLength:(uint32_t)n {
+
+    dispatch_sync(dispatch_get_main_queue(), ^{
+        
+        self.screen.hidden = NO;
+    });
+
+    while (1) {
+        @autoreleasepool {
+
+            if (!n || n > PD_MAX_PACKET)
+                break;
+
+            NSMutableData *data =
+                [NSMutableData dataWithLength:n];
+
+            if (!readAll(fd, data.mutableBytes, n))
+                break;
+
+            UIImage *image =
+                [UIImage imageWithData:data];
+
+            if (!image)
+                break;
+
+            dispatch_sync(dispatch_get_main_queue(), ^{
+                self.screen.image = image;
+                self.status.hidden = YES;
+            });
+
+            uint32_t next;
+
+            if (!readAll(fd, &next, 4))
+                break;
+
+            n = ntohl(next);
+        }
+    }
+}
+
+- (void)listen {
+    PDTrace("TCP listener starting");
+
+    int s = socket(AF_INET, SOCK_STREAM, 0);
+
+    if (s < 0)
+        return;
+
+    int yes = 1;
+
+    setsockopt(
+        s, SOL_SOCKET, SO_REUSEADDR,
+        &yes, sizeof(yes)
+    );
+
+    struct sockaddr_in a = {0};
+
+    a.sin_family = AF_INET;
+    a.sin_port = htons(8766);
+    a.sin_addr.s_addr = INADDR_ANY;
+
+    if (bind(s, (void *)&a, sizeof(a)) ||
+        listen(s, 1)) {
+
+        close(s);
+
+        dispatch_async(dispatch_get_main_queue(), ^{
+            self.status.text = @"Listener failed";
+        });
+
+        return;
+    }
+
+    while (1) {
+
+        int fd = accept(s, NULL, NULL);
+        if (fd >= 0) PDTrace("TCP connected");
+
+        if (fd < 0)
+            break;
+
+        struct timeval timeout = {60, 0};
+
+        setsockopt(
+            fd, SOL_SOCKET, SO_RCVTIMEO,
+            &timeout, sizeof(timeout)
+        );
+
+        uint32_t first;
+
+        if (readAll(fd, &first, 4)) {
+
+            first = ntohl(first);
+
+            if (first == PD_MAGIC)
+                [self receiveH264:fd];
+            else
+                [self receiveJPEG:fd firstLength:first];
+        }
+
+        close(fd);
+
+        dispatch_async(dispatch_get_main_queue(), ^{
+            self.status.hidden = NO;
+            self.status.text = @"Disconnected - waiting";
+        });
+    }
+
+    close(s);
+}
+
+@end
+
+int main(int argc, char **argv) {
+    @autoreleasepool {
+        PDTrace("Process main entered");
+        return UIApplicationMain(
+            argc, argv, nil,
+            NSStringFromClass([App class])
+        );
+    }
+}

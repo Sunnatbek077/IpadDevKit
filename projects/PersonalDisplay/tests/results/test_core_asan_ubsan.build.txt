@@ -1,0 +1,88 @@
+/home/claude/work/pd091/tests/test_core.c: In function 't_log':
+/home/claude/work/pd091/tests/test_core.c:200:193: warning: '%s' directive output may be truncated writing up to 255 bytes into a region of size between 100 and 399 [-Wformat-truncation=]
+  200 |     pdl_close(); size_t total = 0; int files = 0; DIR *d = opendir(sub); struct dirent *e; while ((e = readdir(d))) if (!strncmp(e->d_name, "pd-", 3)) { char p[400]; snprintf(p, sizeof p, "%s/%s", sub, e->d_name); struct stat st; stat(p, &st); total += st.st_size; files++; CHECK((size_t)st.st_size <= 4000 + PDL_LINE); } closedir(d);
+      |                                                                                                                                                                                                 ^~
+In file included from /usr/include/stdio.h:980,
+                 from /home/claude/work/pd091/tests/test_core.c:7:
+In function 'snprintf',
+    inlined from 't_log' at /home/claude/work/pd091/tests/test_core.c:200:167:
+/usr/include/x86_64-linux-gnu/bits/stdio2.h:54:10: note: '__builtin___snprintf_chk' output between 2 and 556 bytes into a destination of size 400
+   54 |   return __builtin___snprintf_chk (__s, __n, __USE_FORTIFY_LEVEL - 1,
+      |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   55 |                                    __glibc_objsize (__s), __fmt,
+      |                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   56 |                                    __va_arg_pack ());
+      |                                    ~~~~~~~~~~~~~~~~~
+In file included from /home/claude/work/pd091/tests/test_core.c:16:
+/home/claude/work/pd091/host/pd_log.h: In function 'pdl_drain':
+/home/claude/work/pd091/host/pd_log.h:40:100: warning: '/pd-' directive output may be truncated writing 4 bytes into a region of size between 1 and 300 [-Wformat-truncation=]
+   40 | static inline void pdl_path(char *out, size_t cap, const char *dir, int i) { snprintf(out, cap, "%s/pd-%d.log", dir, i); }
+      |                                                                                                    ^~~~
+In function 'snprintf',
+    inlined from 'pdl_path' at /home/claude/work/pd091/host/pd_log.h:40:78,
+    inlined from 'pdl_rotate_locked' at /home/claude/work/pd091/host/pd_log.h:44:5,
+    inlined from 'pdl_drain' at /home/claude/work/pd091/host/pd_log.h:65:56:
+/usr/include/x86_64-linux-gnu/bits/stdio2.h:54:10: note: '__builtin___snprintf_chk' output between 10 and 319 bytes into a destination of size 300
+   54 |   return __builtin___snprintf_chk (__s, __n, __USE_FORTIFY_LEVEL - 1,
+      |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   55 |                                    __glibc_objsize (__s), __fmt,
+      |                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   56 |                                    __va_arg_pack ());
+      |                                    ~~~~~~~~~~~~~~~~~
+/home/claude/work/pd091/host/pd_log.h: In function 'pdl_drain':
+/home/claude/work/pd091/host/pd_log.h:40:100: warning: '/pd-' directive output may be truncated writing 4 bytes into a region of size between 1 and 300 [-Wformat-truncation=]
+   40 | static inline void pdl_path(char *out, size_t cap, const char *dir, int i) { snprintf(out, cap, "%s/pd-%d.log", dir, i); }
+      |                                                                                                    ^~~~
+In function 'pdl_path',
+    inlined from 'pdl_rotate_locked' at /home/claude/work/pd091/host/pd_log.h:45:47,
+    inlined from 'pdl_drain' at /home/claude/work/pd091/host/pd_log.h:65:56:
+/home/claude/work/pd091/host/pd_log.h:40:97: note: directive argument in the range [0, 2147483647]
+   40 | static inline void pdl_path(char *out, size_t cap, const char *dir, int i) { snprintf(out, cap, "%s/pd-%d.log", dir, i); }
+      |                                                                                                 ^~~~~~~~~~~~~~
+In function 'snprintf',
+    inlined from 'pdl_path' at /home/claude/work/pd091/host/pd_log.h:40:78,
+    inlined from 'pdl_rotate_locked' at /home/claude/work/pd091/host/pd_log.h:45:47,
+    inlined from 'pdl_drain' at /home/claude/work/pd091/host/pd_log.h:65:56:
+/usr/include/x86_64-linux-gnu/bits/stdio2.h:54:10: note: '__builtin___snprintf_chk' output between 10 and 318 bytes into a destination of size 300
+   54 |   return __builtin___snprintf_chk (__s, __n, __USE_FORTIFY_LEVEL - 1,
+      |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   55 |                                    __glibc_objsize (__s), __fmt,
+      |                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   56 |                                    __va_arg_pack ());
+      |                                    ~~~~~~~~~~~~~~~~~
+/home/claude/work/pd091/host/pd_log.h: In function 'pdl_drain':
+/home/claude/work/pd091/host/pd_log.h:40:100: warning: '/pd-' directive output may be truncated writing 4 bytes into a region of size between 1 and 300 [-Wformat-truncation=]
+   40 | static inline void pdl_path(char *out, size_t cap, const char *dir, int i) { snprintf(out, cap, "%s/pd-%d.log", dir, i); }
+      |                                                                                                    ^~~~
+In function 'pdl_path',
+    inlined from 'pdl_rotate_locked' at /home/claude/work/pd091/host/pd_log.h:45:81,
+    inlined from 'pdl_drain' at /home/claude/work/pd091/host/pd_log.h:65:56:
+/home/claude/work/pd091/host/pd_log.h:40:97: note: using the range [-2147483648, 2147483647] for directive argument
+   40 | static inline void pdl_path(char *out, size_t cap, const char *dir, int i) { snprintf(out, cap, "%s/pd-%d.log", dir, i); }
+      |                                                                                                 ^~~~~~~~~~~~~~
+In function 'snprintf',
+    inlined from 'pdl_path' at /home/claude/work/pd091/host/pd_log.h:40:78,
+    inlined from 'pdl_rotate_locked' at /home/claude/work/pd091/host/pd_log.h:45:81,
+    inlined from 'pdl_drain' at /home/claude/work/pd091/host/pd_log.h:65:56:
+/usr/include/x86_64-linux-gnu/bits/stdio2.h:54:10: note: '__builtin___snprintf_chk' output between 10 and 319 bytes into a destination of size 300
+   54 |   return __builtin___snprintf_chk (__s, __n, __USE_FORTIFY_LEVEL - 1,
+      |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   55 |                                    __glibc_objsize (__s), __fmt,
+      |                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   56 |                                    __va_arg_pack ());
+      |                                    ~~~~~~~~~~~~~~~~~
+/home/claude/work/pd091/host/pd_log.h: In function 'pdl_drain':
+/home/claude/work/pd091/host/pd_log.h:40:100: warning: '/pd-' directive output may be truncated writing 4 bytes into a region of size between 1 and 300 [-Wformat-truncation=]
+   40 | static inline void pdl_path(char *out, size_t cap, const char *dir, int i) { snprintf(out, cap, "%s/pd-%d.log", dir, i); }
+      |                                                                                                    ^~~~
+In function 'snprintf',
+    inlined from 'pdl_path' at /home/claude/work/pd091/host/pd_log.h:40:78,
+    inlined from 'pdl_open_file_locked' at /home/claude/work/pd091/host/pd_log.h:50:18,
+    inlined from 'pdl_drain' at /home/claude/work/pd091/host/pd_log.h:66:9:
+/usr/include/x86_64-linux-gnu/bits/stdio2.h:54:10: note: '__builtin___snprintf_chk' output between 10 and 309 bytes into a destination of size 300
+   54 |   return __builtin___snprintf_chk (__s, __n, __USE_FORTIFY_LEVEL - 1,
+      |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   55 |                                    __glibc_objsize (__s), __fmt,
+      |                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   56 |                                    __va_arg_pack ());
+      |                                    ~~~~~~~~~~~~~~~~~

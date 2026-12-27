@@ -1,0 +1,40 @@
+.DS_Store
+.theos/
+DerivedData/
+Build/
+build/
+obj/
+packages/
+__pycache__/
+
+# Xcode user data
+xcuserdata/
+*.xcuserstate
+
+# Only active projects
+/projects/*
+!/projects/Telegram/
+!/projects/PersonalDisplay/
+!/projects/calculator-ios8/
+!/projects/hello-ios8/
+
+# Downloadable dependencies
+/projects/Telegram/Vendor/openssl/
+
+# Compiled deployment packages
+/deploy/*.ipa
+/deploy/*.deb
+/deploy/*.tar
+
+# Local configuration
+.env
+.env.*
+!.env.example
+
+# Release dependency archives
+/.deps-release/
+
+/projects/Telegram/Vendor/ffmpeg-4.4.9-armv7s/
+/projects/Telegram/Vendor/openssl-armv7s/
+/projects/Telegram/Vendor/webp-1.6.0-armv7s/
+/projects/Telegram/Vendor/SourceCache/

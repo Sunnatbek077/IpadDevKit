@@ -1,0 +1,11 @@
+net: 1-byte writes, 3-byte reads and EINTR every 3rd call reassemble exact data (both write paths) passed
+net: stalled/slow reader -> bounded TIMEOUT with partial count, cancel honoured, truncated handshake EOF vs TIMEOUT, peer-gone probe passed
+net: connect to a full-backlog listener gave up at its deadline (301 ms)
+net: ECONNREFUSED classified; total connect deadline and cancel honoured passed
+net: handshake behind a silent half-open connection completed in 0.5 ms (v0.9.0 design would wait up to 60 s)
+net: duplicate session: newest accepted in 2.9 ms, previous session cancelled (EOF) passed
+net: unresponsive stale session: new connection refused after 2.00 s (bounded), listener alive
+net: slow reader: server write gave up after 0.00 s and ended the session
+net: listener: normal TCP/UDP handshake, silent half-open, truncated, unknown magic, wrong ACCEPT, duplicate, stale, slow reader passed
+net: 100 connect+handshake cycles over loopback: p50 0.29 ms p95 0.46 ms max 0.64 ms; 100/100 sessions started and torn down, 0 leaked connections [LOOPBACK MODEL, not USB/Wi-Fi]
+test_net: ALL PASSED (266 checks)

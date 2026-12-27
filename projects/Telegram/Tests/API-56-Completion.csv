@@ -1,0 +1,57 @@
+method,id,category,status,notes,runtime_verified
+account.acceptAuthorization,0xf3ed4c73,telegram passport,pending,Not implemented in this candidate,no
+account.deleteSecureValue,0xb880bc4b,telegram passport,source_candidate,Explicit deletion of selected value type,no
+account.getAllSecureValues,0xb288bc7d,telegram passport,source_candidate,Metadata-only inventory,no
+account.getAuthorizationForm,0xa929597a,telegram passport,pending,Not implemented in this candidate,no
+account.getSecureValue,0x73665bc2,telegram passport,source_candidate,Metadata-only status,no
+account.registerDevice,0xec86017a,notification settings,out_of_current_scope,No configured APNS credentials,no
+account.saveSecureValue,0x899fe31d,telegram passport,pending,Not implemented in this candidate,no
+account.sendVerifyPhoneCode,0xa5a356f9,telegram passport,pending,Not implemented in this candidate,no
+account.unregisterDevice,0x6a0d3206,notification settings,out_of_current_scope,No configured APNS registration,no
+account.updateDeviceLocked,0x38df3532,notification settings,pending,Not implemented in this candidate,no
+account.verifyPhone,0x4dd3a7f6,telegram passport,pending,Not implemented in this candidate,no
+auth.bindTempAuthKey,0xcdd42a05,Registration/Authorization,pending,Not implemented in this candidate,no
+auth.checkPaidAuth,0x56e59f9c,Registration/Authorization,pending,Not implemented in this candidate,no
+auth.dropTempAuthKeys,0x8e48a188,Registration/Authorization,pending,Not implemented in this candidate,no
+auth.importBotAuthorization,0x67a3ff2c,Registration/Authorization,out_of_current_scope,Bot client authorization outside user-client scope,no
+auth.importWebTokenAuthorization,0x2db873a9,Registration/Authorization,pending,Not implemented in this candidate,no
+auth.reportMissingCode,0xcb9deff6,Registration/Authorization,pending,Not implemented in this candidate,no
+auth.requestFirebaseSms,0x8e39261e,Registration/Authorization,out_of_current_scope,Android/Firebase SMS workflow,no
+bots.getRequestedWebViewButton,0xbf25b7f3,bot inline queries and callback buttons,out_of_current_scope,Bot-side workflow; verify eligibility before implementation,no
+bots.requestWebViewButton,0x31a2a35e,bot inline queries and callback buttons,out_of_current_scope,Bot-side workflow; verify eligibility before implementation,no
+channels.getLeftChannels,0x8341ecc0,"the takeout API, see here for more info.",source_candidate,First page export preview,no
+channels.getMessageAuthor,0xece2a0e6,saved message dialogs or monoforums,source_candidate,Admin monoforum message author,no
+help.getCdnConfig,0x52029342,files,pending,Not implemented in this candidate,no
+help.getPassportConfig,0xc661ad08,telegram passport,source_candidate,Configuration entry count,no
+help.getRecentMeUrls,0x3dc0f114,deep links,source_candidate,Manual installation referral token entry,no
+help.hidePromoData,0x1e251c95,"Public Service Announcements, MTProxy channels and suggestions",source_candidate,Dismiss available proxy promotion,no
+help.saveAppLog,0x6f02f748,Miscellaneous,pending,Not implemented in this candidate,no
+invokeAfterMsg,0xcb9f372d,Miscellaneous,pending,Not implemented in this candidate,no
+invokeAfterMsgs,0x3dc4b4f0,Miscellaneous,pending,Not implemented in this candidate,no
+invokeWithApnsSecret,0x0dae54f8,Miscellaneous,out_of_current_scope,APNS secret not provisioned,no
+invokeWithGooglePlayIntegrity,0x1df92984,Miscellaneous,out_of_current_scope,Android attestation,no
+invokeWithMessagesRange,0x365275f2,"the takeout API, see here for more info.",source_candidate,Raw wrapper; bounded Saved Messages export preview,no
+invokeWithReCaptcha,0xadbb0f94,Miscellaneous,pending,Not implemented in this candidate,no
+messages.editInlineBotMessage,0x83557dba,bot inline queries and callback buttons,out_of_current_scope,Bot-authoring method,no
+messages.getSplitRanges,0x1cff7e08,"the takeout API, see here for more info.",source_candidate,Bounded export preview,no
+messages.readSavedHistory,0xba4a3b5b,saved message dialogs or monoforums,source_candidate,Monoforum first-page topic history; mark read,no
+messages.reportEncryptedSpam,0x4b0c8c0f,Dealing with spam and ToS violations,out_of_current_scope,Requires secret chat subsystem not present,no
+messages.sendBotRequestedPeer,0x6c5cf2a7,bot inline queries and callback buttons,source_candidate,"User-only peer selection, explicit consent",no
+messages.setBotCallbackAnswer,0xd58f130a,bot inline queries and callback buttons,out_of_current_scope,Bot-authoring method,no
+messages.setInlineBotResults,0xbb12a419,bot inline queries and callback buttons,out_of_current_scope,Bot-authoring method,no
+messages.uploadEncryptedFile,0x5057c497,files,out_of_current_scope,Requires secret chat subsystem not present,no
+payments.getStarsGiftOptions,0xd3c96bc8,Telegram Stars,source_candidate,Read-only options; no purchasing,no
+payments.getStarsRevenueAdsAccountUrl,0xd1d7efc5,Telegram Stars,source_candidate,Explicit browser handoff,no
+payments.getStarsRevenueStats,0xd91ffad6,Telegram Stars,source_candidate,Read-only revenue balances,no
+payments.getStarsRevenueWithdrawalUrl,0x2433dc92,Telegram Stars,pending,Not implemented in this candidate,no
+payments.getStarsTopupOptions,0xc00ec7d3,Telegram Stars,source_candidate,Read-only options; no purchasing,no
+payments.getStarsTransactions,0x69da4557,Telegram Stars,source_candidate,Paginated transaction list,no
+payments.getStarsTransactionsByID,0x2dca16b8,Telegram Stars,source_candidate,Transaction details,no
+payments.refundStarsCharge,0x25ae8f4a,Telegram Stars,out_of_current_scope,Bot payment operation,no
+payments.sendStarsForm,0x7998c914,Telegram Stars,pending,Not implemented in this candidate,no
+upload.getCdnFile,0x395f69da,files,foundation_only,Existing wire references; no verified complete transport,no
+upload.getCdnFileHashes,0x91dc3f31,files,foundation_only,Existing wire references; no verified complete transport,no
+upload.getFileHashes,0x9156982a,files,foundation_only,Existing wire references; no verified complete transport,no
+upload.getWebFile,0x24e6818d,files,pending,Not implemented in this candidate,no
+upload.reuploadCdnFile,0x9b2754a8,files,foundation_only,Existing wire references; no verified complete transport,no
+users.setSecureValueErrors,0x90c894b5,telegram passport,out_of_current_scope,Bot verification operation,no

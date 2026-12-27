@@ -1,0 +1,2 @@
+# v0.52.9.2 experience
+Device screenshot showed 340 pt navigation/table popover with title, Cancel, subtitles, keyboard still visible. Replace presentation rather than recolor UIKit alert. Keep real actions and permission checks. New module added explicitly to source manifest; portable geometry test added to existing host SDK test loop. Preserve deploy-only, scoped legacy SSH, backups and no global uicache/respring. FFmpeg PIE remains unresolved.

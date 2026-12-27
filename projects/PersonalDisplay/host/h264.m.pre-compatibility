@@ -1,0 +1,681 @@
+#import <Cocoa/Cocoa.h>
+#import <CoreGraphics/CoreGraphics.h>
+#import <ScreenCaptureKit/ScreenCaptureKit.h>
+#import <VideoToolbox/VideoToolbox.h>
+#import <CoreMedia/CoreMedia.h>
+#import <CoreVideo/CoreVideo.h>
+
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <netinet/tcp.h>
+#include <arpa/inet.h>
+#include <unistd.h>
+#include <signal.h>
+#include <stdatomic.h>
+#include <errno.h>
+
+#define PD_MAGIC 0x50444832
+#define PD_CONFIG 1
+#define PD_FRAME 2
+
+@interface CGVirtualDisplay : NSObject
+- (instancetype)initWithDescriptor:(id)descriptor;
+- (BOOL)applySettings:(id)settings;
+- (CGDirectDisplayID)displayID;
+@end
+
+@interface CGVirtualDisplayMode : NSObject
+- (instancetype)initWithWidth:(unsigned int)width
+                       height:(unsigned int)height
+                  refreshRate:(double)refreshRate;
+@end
+
+static int sock = -1;
+static volatile sig_atomic_t stopping = 0;
+static atomic_bool failed = false;
+static atomic_int pending = 0;
+
+static VTCompressionSessionRef encoder = NULL;
+
+static uint64_t sentFrames = 0;
+static uint64_t sentBytes = 0;
+static double statsStart = 0;
+
+static void stopSignal(int sig) {
+    stopping = 1;
+}
+
+static BOOL sendAll(const void *ptr, size_t size) {
+    const uint8_t *p = ptr;
+
+    while (size) {
+        ssize_t n = send(sock, p, size, 0);
+
+        if (n < 0 && errno == EINTR)
+            continue;
+
+        if (n <= 0)
+            return NO;
+
+        p += n;
+        size -= n;
+    }
+
+    return YES;
+}
+
+static BOOL sendPacket(uint32_t type,
+                       NSData *data,
+                       uint64_t pts) {
+
+    uint32_t header[4] = {
+        htonl(type),
+        htonl((uint32_t)data.length),
+        htonl((uint32_t)(pts >> 32)),
+        htonl((uint32_t)pts)
+    };
+
+    return sendAll(header, sizeof(header)) &&
+           sendAll(data.bytes, data.length);
+}
+
+static BOOL sendConfiguration(
+    CMFormatDescriptionRef format
+) {
+    const uint8_t *sps = NULL;
+    const uint8_t *pps = NULL;
+
+    size_t spsSize = 0;
+    size_t ppsSize = 0;
+    int nalHeaderLength = 0;
+
+    OSStatus a =
+        CMVideoFormatDescriptionGetH264ParameterSetAtIndex(
+            format, 0, &sps, &spsSize,
+            NULL, &nalHeaderLength
+        );
+
+    OSStatus b =
+        CMVideoFormatDescriptionGetH264ParameterSetAtIndex(
+            format, 1, &pps, &ppsSize,
+            NULL, NULL
+        );
+
+    if (a || b || nalHeaderLength != 4)
+        return NO;
+
+    uint32_t sizes[2] = {
+        htonl((uint32_t)spsSize),
+        htonl((uint32_t)ppsSize)
+    };
+
+    NSMutableData *data =
+        [NSMutableData dataWithBytes:sizes
+                              length:sizeof(sizes)];
+
+    [data appendBytes:sps length:spsSize];
+    [data appendBytes:pps length:ppsSize];
+
+    return sendPacket(PD_CONFIG, data, 0);
+}
+
+static void encoded(
+    void *ref,
+    void *frameRef,
+    OSStatus status,
+    VTEncodeInfoFlags flags,
+    CMSampleBufferRef sample
+) {
+    @autoreleasepool {
+
+        atomic_fetch_sub(&pending, 1);
+
+        if (status != noErr) {
+            NSLog(@"[ENCODER] Error: %d", (int)status);
+            atomic_store(&failed, true);
+            return;
+        }
+
+        if (!sample ||
+            !CMSampleBufferDataIsReady(sample))
+            return;
+
+        CFArrayRef attachments =
+            CMSampleBufferGetSampleAttachmentsArray(
+                sample, false
+            );
+
+        BOOL keyframe = YES;
+
+        if (attachments &&
+            CFArrayGetCount(attachments)) {
+
+            CFDictionaryRef dict =
+                CFArrayGetValueAtIndex(attachments, 0);
+
+            keyframe = !CFDictionaryContainsKey(
+                dict,
+                kCMSampleAttachmentKey_NotSync
+            );
+        }
+
+        if (keyframe) {
+            if (!sendConfiguration(
+                CMSampleBufferGetFormatDescription(sample)
+            )) {
+                atomic_store(&failed, true);
+                return;
+            }
+        }
+
+        CMBlockBufferRef block =
+            CMSampleBufferGetDataBuffer(sample);
+
+        if (!block)
+            return;
+
+        size_t length =
+            CMBlockBufferGetDataLength(block);
+
+        NSMutableData *data =
+            [NSMutableData dataWithLength:length];
+
+        if (CMBlockBufferCopyDataBytes(
+            block, 0, length, data.mutableBytes
+        ) != noErr) {
+            atomic_store(&failed, true);
+            return;
+        }
+
+        CMTime time =
+            CMSampleBufferGetPresentationTimeStamp(sample);
+
+        double seconds = CMTimeGetSeconds(time);
+
+        uint64_t pts =
+            isfinite(seconds) && seconds >= 0
+            ? (uint64_t)(seconds * 1000000.0)
+            : 0;
+
+        if (!sendPacket(PD_FRAME, data, pts)) {
+            atomic_store(&failed, true);
+            return;
+        }
+
+        sentFrames++;
+        sentBytes += length;
+
+        double now = CFAbsoluteTimeGetCurrent();
+        double elapsed = now - statsStart;
+
+        if (elapsed >= 2.0) {
+
+            fprintf(stderr,
+                "[H264] FPS: %.1f | "
+                "Bandwidth: %.2f Mbps | Pending: %d\n",
+                sentFrames / elapsed,
+                sentBytes * 8.0 / elapsed / 1000000,
+                atomic_load(&pending)
+            );
+
+            sentFrames = 0;
+            sentBytes = 0;
+            statsStart = now;
+        }
+    }
+}
+
+static BOOL setProperty(CFStringRef key, CFTypeRef value) {
+    OSStatus status =
+        VTSessionSetProperty(encoder, key, value);
+
+    if (status != noErr) {
+        NSLog(@"[ENCODER] Property %@: %d",
+              (__bridge NSString *)key, (int)status);
+        return NO;
+    }
+
+    return YES;
+}
+
+@interface Capture : NSObject <SCStreamOutput, SCStreamDelegate>
+@property(nonatomic) int fps;
+@end
+
+@implementation Capture
+
+- (void)stream:(SCStream *)stream
+didOutputSampleBuffer:(CMSampleBufferRef)sample
+        ofType:(SCStreamOutputType)type {
+
+    if (type != SCStreamOutputTypeScreen ||
+        stopping || atomic_load(&failed))
+        return;
+
+    if (!CMSampleBufferIsValid(sample))
+        return;
+
+    CVImageBufferRef image =
+        CMSampleBufferGetImageBuffer(sample);
+
+    if (!image)
+        return;
+
+    CFArrayRef array =
+        CMSampleBufferGetSampleAttachmentsArray(
+            sample, false
+        );
+
+    if (array && CFArrayGetCount(array)) {
+        NSDictionary *info =
+            (__bridge NSDictionary *)
+            CFArrayGetValueAtIndex(array, 0);
+
+        NSNumber *status = info[SCStreamFrameInfoStatus];
+
+        if (status &&
+            status.integerValue != SCFrameStatusComplete)
+            return;
+    }
+
+    if (atomic_load(&pending) >= 2)
+        return;
+
+    atomic_fetch_add(&pending, 1);
+
+    OSStatus result =
+        VTCompressionSessionEncodeFrame(
+            encoder,
+            image,
+            CMSampleBufferGetPresentationTimeStamp(sample),
+            CMTimeMake(1, self.fps),
+            NULL,
+            NULL,
+            NULL
+        );
+
+    if (result != noErr) {
+        atomic_fetch_sub(&pending, 1);
+        NSLog(@"[ENCODER] Submit error: %d", (int)result);
+        atomic_store(&failed, true);
+    }
+}
+
+- (void)stream:(SCStream *)stream
+didStopWithError:(NSError *)error {
+
+    NSLog(@"[CAPTURE] %@", error);
+    atomic_store(&failed, true);
+}
+
+@end
+
+int main(int argc, const char **argv) {
+    @autoreleasepool {
+
+        if (argc != 7 && argc != 8) {
+            fprintf(stderr,
+                "Usage: host IP PORT WIDTH HEIGHT FPS "
+                "extend|mirror [BITRATE_MBPS]\n");
+            return 1;
+        }
+
+        int port = atoi(argv[2]);
+        int w = atoi(argv[3]);
+        int h = atoi(argv[4]);
+        int fps = atoi(argv[5]);
+        int bitrate = argc == 8 ? atoi(argv[7]) : 12;
+
+        if (port < 1 || port > 65535 ||
+            w < 16 || h < 16 ||
+            w > 4096 || h > 4096 ||
+            w % 2 || h % 2 ||
+            fps < 1 || fps > 60 ||
+            bitrate < 1 || bitrate > 100)
+            return 2;
+
+        if (!CGPreflightScreenCaptureAccess()) {
+            CGRequestScreenCaptureAccess();
+            fprintf(stderr,
+                "Grant Screen Recording permission.\n");
+            return 3;
+        }
+
+        signal(SIGPIPE, SIG_IGN);
+        signal(SIGINT, stopSignal);
+        signal(SIGTERM, stopSignal);
+
+        CGDirectDisplayID did = CGMainDisplayID();
+
+        __attribute__((objc_precise_lifetime))
+        CGVirtualDisplay *display = nil;
+
+        if (!strcmp(argv[6], "extend")) {
+
+            Class D =
+                NSClassFromString(
+                    @"CGVirtualDisplayDescriptor");
+
+            Class V =
+                NSClassFromString(
+                    @"CGVirtualDisplay");
+
+            Class M =
+                NSClassFromString(
+                    @"CGVirtualDisplayMode");
+
+            Class S =
+                NSClassFromString(
+                    @"CGVirtualDisplaySettings");
+
+            if (!D || !V || !M || !S)
+                return 4;
+
+            @try {
+                id d = [D new];
+
+                [d setValue:@"Personal Display H264"
+                     forKey:@"name"];
+
+                [d setValue:@(w)
+                     forKey:@"maxPixelsWide"];
+
+                [d setValue:@(h)
+                     forKey:@"maxPixelsHigh"];
+
+                [d setValue:@(0x1234)
+                     forKey:@"vendorID"];
+
+                [d setValue:@(0x5678)
+                     forKey:@"productID"];
+
+                [d setValue:@(arc4random_uniform(
+                    2147483646) + 1)
+                     forKey:@"serialNum"];
+
+                [d setValue:[NSValue valueWithSize:
+                    NSMakeSize(197,148)]
+                     forKey:@"sizeInMillimeters"];
+
+                [d setValue:dispatch_get_main_queue()
+                     forKey:@"queue"];
+
+                display =
+                    [(CGVirtualDisplay *)[V alloc]
+                        initWithDescriptor:d];
+
+                if (!display)
+                    return 5;
+
+                id mode =
+                    [(CGVirtualDisplayMode *)[M alloc]
+                        initWithWidth:w
+                        height:h
+                        refreshRate:fps];
+
+                id settings = [S new];
+
+                [settings setValue:@[mode]
+                            forKey:@"modes"];
+
+                [settings setValue:@NO
+                            forKey:@"hiDPI"];
+
+                if (![display applySettings:settings])
+                    return 5;
+
+                did = [display displayID];
+
+            } @catch (NSException *e) {
+                NSLog(@"[DISPLAY] %@", e);
+                return 5;
+            }
+
+        } else if (strcmp(argv[6], "mirror")) {
+            return 2;
+        }
+
+        NSLog(@"[DISPLAY] ID: %u | %dx%d @ %d",
+              did, w, h, fps);
+
+        __block SCDisplay *target = nil;
+
+        for (int attempt = 0;
+             attempt < 10 && !target && !stopping;
+             attempt++) {
+
+            __block BOOL done = NO;
+
+            [SCShareableContent
+                getShareableContentExcludingDesktopWindows:NO
+                onScreenWindowsOnly:NO
+                completionHandler:^(
+                    SCShareableContent *content,
+                    NSError *error
+                ) {
+                    dispatch_async(
+                        dispatch_get_main_queue(), ^{
+                        for (SCDisplay *item in content.displays) {
+                            if (item.displayID == did) {
+                                target = item;
+                                break;
+                            }
+                        }
+
+                        if (error)
+                            NSLog(@"[CAPTURE] %@", error);
+
+                        done = YES;
+                    });
+                }];
+
+            while (!done && !stopping) {
+                [[NSRunLoop currentRunLoop]
+                    runUntilDate:
+                    [NSDate dateWithTimeIntervalSinceNow:0.05]];
+            }
+
+            if (!target)
+                [[NSRunLoop currentRunLoop]
+                    runUntilDate:
+                    [NSDate dateWithTimeIntervalSinceNow:0.5]];
+        }
+
+        if (!target) {
+            NSLog(@"[ERROR] Display not found by ScreenCaptureKit");
+            return 6;
+        }
+
+        NSDictionary *spec = @{
+            (__bridge NSString *)
+            kVTVideoEncoderSpecification_RequireHardwareAcceleratedVideoEncoder:
+            @YES
+        };
+
+        OSStatus result =
+            VTCompressionSessionCreate(
+                kCFAllocatorDefault,
+                w, h,
+                kCMVideoCodecType_H264,
+                (__bridge CFDictionaryRef)spec,
+                NULL, NULL,
+                encoded, NULL,
+                &encoder
+            );
+
+        if (result != noErr) {
+            NSLog(@"[ERROR] Hardware encoder: %d", (int)result);
+            return 7;
+        }
+
+        setProperty(kVTCompressionPropertyKey_RealTime,
+                    kCFBooleanTrue);
+
+        setProperty(kVTCompressionPropertyKey_AllowFrameReordering,
+                    kCFBooleanFalse);
+
+        setProperty(kVTCompressionPropertyKey_ProfileLevel,
+                    kVTProfileLevel_H264_Main_AutoLevel);
+
+        setProperty(kVTCompressionPropertyKey_ExpectedFrameRate,
+                    (__bridge CFNumberRef)@(fps));
+
+        setProperty(kVTCompressionPropertyKey_AverageBitRate,
+                    (__bridge CFNumberRef)@(bitrate * 1000000));
+
+        setProperty(kVTCompressionPropertyKey_MaxKeyFrameInterval,
+                    (__bridge CFNumberRef)@(fps));
+
+        result = VTCompressionSessionPrepareToEncodeFrames(
+            encoder
+        );
+
+        if (result != noErr) {
+            NSLog(@"[ERROR] Encoder prepare: %d", (int)result);
+            return 7;
+        }
+
+        sock = socket(AF_INET, SOCK_STREAM, 0);
+
+        if (sock < 0)
+            return 8;
+
+        int yes = 1;
+
+        setsockopt(sock, IPPROTO_TCP, TCP_NODELAY,
+                   &yes, sizeof(yes));
+
+        struct timeval timeout = {2, 0};
+
+        setsockopt(sock, SOL_SOCKET, SO_SNDTIMEO,
+                   &timeout, sizeof(timeout));
+
+        struct sockaddr_in addr = {0};
+
+        addr.sin_family = AF_INET;
+        addr.sin_port = htons(port);
+
+        if (inet_pton(AF_INET, argv[1], &addr.sin_addr) != 1 ||
+            connect(sock, (void *)&addr, sizeof(addr))) {
+
+            perror("connect");
+            close(sock);
+            return 8;
+        }
+
+        uint32_t magic = htonl(PD_MAGIC);
+
+        if (!sendAll(&magic, sizeof(magic)))
+            return 8;
+
+        SCContentFilter *filter =
+            [[SCContentFilter alloc]
+                initWithDisplay:target
+                excludingWindows:@[]];
+
+        SCStreamConfiguration *config =
+            [SCStreamConfiguration new];
+
+        config.width = w;
+        config.height = h;
+        config.minimumFrameInterval = CMTimeMake(1, fps);
+        config.queueDepth = 3;
+        config.showsCursor = YES;
+        config.capturesAudio = NO;
+
+        config.pixelFormat =
+            kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange;
+
+        Capture *capture = [Capture new];
+        capture.fps = fps;
+
+        SCStream *stream =
+            [[SCStream alloc]
+                initWithFilter:filter
+                configuration:config
+                delegate:capture];
+
+        dispatch_queue_t queue =
+            dispatch_queue_create(
+                "personaldisplay.capture",
+                DISPATCH_QUEUE_SERIAL
+            );
+
+        NSError *error = nil;
+
+        if (![stream addStreamOutput:capture
+                               type:SCStreamOutputTypeScreen
+                 sampleHandlerQueue:queue
+                              error:&error]) {
+            NSLog(@"[ERROR] %@", error);
+            return 9;
+        }
+
+        statsStart = CFAbsoluteTimeGetCurrent();
+
+        __block BOOL started = NO;
+
+        [stream startCaptureWithCompletionHandler:^(
+            NSError *error
+        ) {
+            if (error) {
+                NSLog(@"[CAPTURE] Start error: %@", error);
+                atomic_store(&failed, true);
+            }
+
+            dispatch_async(dispatch_get_main_queue(), ^{
+                started = YES;
+            });
+        }];
+
+        while (!started && !stopping &&
+               !atomic_load(&failed)) {
+
+            [[NSRunLoop currentRunLoop]
+                runUntilDate:
+                [NSDate dateWithTimeIntervalSinceNow:0.05]];
+        }
+
+        if (!atomic_load(&failed) && !stopping)
+            NSLog(@"[H264] Streaming started | %d Mbps", bitrate);
+
+        while (!stopping && !atomic_load(&failed)) {
+            [[NSRunLoop currentRunLoop]
+                runUntilDate:
+                [NSDate dateWithTimeIntervalSinceNow:0.05]];
+        }
+
+        stopping = 1;
+
+        __block BOOL stopped = NO;
+
+        [stream stopCaptureWithCompletionHandler:^(
+            NSError *error
+        ) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                stopped = YES;
+            });
+        }];
+
+        while (!stopped) {
+            [[NSRunLoop currentRunLoop]
+                runUntilDate:
+                [NSDate dateWithTimeIntervalSinceNow:0.05]];
+        }
+
+        dispatch_sync(queue, ^{});
+
+        VTCompressionSessionCompleteFrames(
+            encoder, kCMTimeInvalid
+        );
+
+        VTCompressionSessionInvalidate(encoder);
+        CFRelease(encoder);
+
+        close(sock);
+
+        NSLog(@"[PD] Clean shutdown");
+
+        return atomic_load(&failed) ? 10 : 0;
+    }
+}

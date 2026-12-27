@@ -1,0 +1,10 @@
+12:00:00.100 [0:0] [BOOT] PersonalDisplay iPad receiver 0.9.1 starting
+12:00:05.000 [1:1] [CONNECT] session 1 peer 192.168.1.10 first=0x50443355 | Wi-Fi IP: 192.168.1.20
+12:00:05.050 [1:1] [HELLO] host v0.9.1 caps=0x7 -> negotiated 0x7 (report2=1 idr2=1 aux=1); reply ok
+12:00:07.000 [1:1] [NET-RX] UDP | frames=118 (59.0/s) lost=0 | pkts=900 dup=0 late=0 depDrop=0 | FEC=0 retx=0 NACK=0 keySkip=0 | reasm ms p50/p95/p99/max 1.0/2.0/3.0/4.0 | key reasm max 9.0 | rx 17.20 Mbps | rtt est 4.0 ms
+12:00:07.000 [1:1] [PRESENT] offered=59.0 FPS | draw calls=59.0 FPS | queue=0 | overflow=0 late=0 empty-active-ticks=0 | gap max=21.00 ms (>34=0 >50=0; gaps <150ms) | residence avg/max=1.00/2.00 ms | display call avg/max=1.00/2.00 ms | jitter=0.50 ms
+12:00:07.000 [1:1] [PRESENT-STATS] unique draws=118 | presentation gap (includes idle) ms p50/p95/p99/max 16.7/18.0/20.0/21.0 | offer-to-draw ms p50/p95/p99 1.0/2.0/3.0 | complete-to-draw ms p50/p95/p99/max 5.0/6.0/7.0/8.0 (draw submit, not photon time)
+12:00:07.000 [1:1] [RESOURCE] rss=88.0 MiB (peak 90.0) cpu=35.0% uptime=2s | log written=10 dropped=0 rotations=0
+12:00:07.000 [1:1] [RECOVERY-RX] episodes=1 requests=1 confirmed=1 failed=0 merged=0 | last 120 ms max 120 ms | active=0 epoch=1 | caps=0x7 hello=1
+12:00:09.000 [1:1] [PRESENT] offered=60.0 FPS | draw calls=60.0 FPS | queue=0 | overflow=0 late=0 empty-active-ticks=0 | gap max=40.00 ms (>34=1 >50=0; gaps <150ms) | residence avg/max=1.00/2.00 ms | display call avg/max=1.00/2.00 ms | jitter=0.50 ms
+12:00:09.000 [1:1] [SESSION-SUMMARY] id=1 exit="host sent BYE" duration=4.0s transport=UDP | completed=240 lost=0 presented=239 decodeErr=0 overflow=0 stalls=0 vsyncMissed=1 | recovery episodes=1 requests=1 confirmed=1 failed=0 maxMs=120 | caps=0x7 | rss peak 90.0 MiB

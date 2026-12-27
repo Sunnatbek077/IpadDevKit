@@ -1,0 +1,7 @@
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_playout.c: In function 'main':
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_playout.c:29:119: warning: 'h' may be used uninitialized [-Wmaybe-uninitialized]
+   29 |     CK(pdp_take_due(&p, 201.0, rel, &h, &ar, &cp, &pt, &dr) && (long)h == 1049 && dr && p.late == 2 && p.count == 0); rel(h); CK(live == 0);
+      |                                                                                                                       ^~~~~~
+/tmp/pdpatch/PersonalDisplay-v0.9.1-final-candidate/tests/test_playout.c:15:11: note: 'h' was declared here
+   15 |     void *h; double ar, cp, pt; int dr;
+      |           ^

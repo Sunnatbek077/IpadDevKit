@@ -1,0 +1,77 @@
+// PersonalDisplay 0.7.7: opt-in, session-bound input channel.
+#import <ApplicationServices/ApplicationServices.h>
+#define PD_TOUCH_MAGIC 0x50445437u
+#define PD_TOUCH_EVENT 0x50444937u
+#define PD_TOUCH_PORT 8767
+static int touchSock=-1;
+static dispatch_queue_t touchQueue;
+static BOOL touchTransfer(int fd, void *data, size_t len, BOOL writing) {
+    uint8_t *p=data;
+    while(len){ssize_t n=writing?send(fd,p,len,0):recv(fd,p,len,0);if(n<0&&errno==EINTR)continue;if(n<=0)return NO;p+=n;len-=n;}
+    return YES;
+}
+static BOOL touchHandshake(struct sockaddr_in addr){
+    uint32_t magic=htonl(PD_TOUCH_MAGIC),ready=0; uint8_t token[16];arc4random_buf(token,sizeof(token));
+    if(!sendAll(&magic,4)||!sendAll(token,sizeof(token))||!touchTransfer(sock,&ready,4,NO)||ntohl(ready)!=1)return NO;
+    touchSock=socket(AF_INET,SOCK_STREAM,0);if(touchSock<0)return NO;
+    int yes=1;struct timeval timeout={2,0};
+    setsockopt(touchSock,IPPROTO_TCP,TCP_NODELAY,&yes,sizeof(yes));
+    setsockopt(touchSock,SOL_SOCKET,SO_RCVTIMEO,&timeout,sizeof(timeout));
+    setsockopt(touchSock,SOL_SOCKET,SO_SNDTIMEO,&timeout,sizeof(timeout));
+    addr.sin_port=htons(PD_TOUCH_PORT);
+    if(connect(touchSock,(void*)&addr,sizeof(addr))||!touchTransfer(touchSock,token,sizeof(token),YES)||!touchTransfer(touchSock,&ready,4,NO)||ntohl(ready)!=1){close(touchSock);touchSock=-1;return NO;}
+    fprintf(stderr,"[TOUCH] Input channel negotiated | TCP %d\n",PD_TOUCH_PORT);return YES;
+}
+static void touchMouse(CGEventType type,CGPoint point,CGMouseButton button,int clicks){
+    CGEventRef e=CGEventCreateMouseEvent(NULL,type,point,button);if(!e)return;
+    if(clicks)CGEventSetIntegerValueField(e,kCGMouseEventClickState,clicks);
+    CGEventPost(kCGHIDEventTap,e);CFRelease(e);
+}
+static void touchKey(CGKeyCode key, CGEventFlags flags, UniChar *chars, NSUInteger count){
+    for(int i=0;i<2;i++){CGEventRef e=CGEventCreateKeyboardEvent(NULL,key,i==0);if(!e)continue;CGEventSetFlags(e,flags);if(count)CGEventKeyboardSetUnicodeString(e,count,chars);CGEventPost(kCGHIDEventTap,e);CFRelease(e);}
+}
+// Best effort: macOS owns Dock placement, so no global Ctrl-F3 fallback.
+static void touchDock(CGDirectDisplayID did, CGRect b){
+    NSString *orientation=CFBridgingRelease(CFPreferencesCopyAppValue(CFSTR("orientation"),CFSTR("com.apple.dock")));
+    CGPoint edge=CGPointMake(CGRectGetMidX(b),CGRectGetMaxY(b)-1), inside=CGPointMake(edge.x,edge.y-12);
+    if([orientation isEqualToString:@"left"]){edge=CGPointMake(CGRectGetMinX(b),CGRectGetMidY(b));inside=CGPointMake(edge.x+12,edge.y);}
+    else if([orientation isEqualToString:@"right"]){edge=CGPointMake(CGRectGetMaxX(b)-1,CGRectGetMidY(b));inside=CGPointMake(edge.x-12,edge.y);}
+    touchMouse(kCGEventMouseMoved,inside,kCGMouseButtonLeft,0);
+    for(int i=0;i<5&&!stopping&&!atomic_load(&closing);i++){touchMouse(kCGEventMouseMoved,edge,kCGMouseButtonLeft,0);usleep(80000);}
+    fprintf(stderr,"[TOUCH] Dock edge activation display=%u (%s)\n",did,orientation?orientation.UTF8String:"bottom");
+}
+static void touchReceive(CGDirectDisplayID did){
+    BOOL down=NO;CGPoint last=CGPointZero;uint32_t packet[6];size_t got=0;unsigned events=0;
+    double lastLog=monotonicSeconds();
+    while(!atomic_load(&closing)&&!atomic_load(&failed)&&!stopping){
+        struct pollfd p={.fd=touchSock,.events=POLLIN};int n=poll(&p,1,100);
+        if(n<0&&errno==EINTR)continue;if(n<0)break;if(!n)continue;
+        ssize_t r=recv(touchSock,(uint8_t*)packet+got,sizeof(packet)-got,MSG_DONTWAIT);
+        if(r<0&&(errno==EINTR||errno==EAGAIN||errno==EWOULDBLOCK))continue;if(r<=0)break;
+        got+=(size_t)r;if(got<sizeof(packet))continue;got=0;
+        uint32_t type=ntohl(packet[1]),x=ntohl(packet[2]),y=ntohl(packet[3]);
+        int32_t dx=(int32_t)ntohl(packet[4]),dy=(int32_t)ntohl(packet[5]);
+        if(ntohl(packet[0])!=PD_TOUCH_EVENT||type<1||type>10||x>1000000||y>1000000||dx < -4096||dx>4096||dy < -4096||dy>4096){fprintf(stderr,"[TOUCH] Invalid event; input disabled\n");break;}
+        if(!CGDisplayIsActive(did))break;
+        CGRect b=CGDisplayBounds(did);if(CGRectIsEmpty(b))break;
+        if(type>=8){
+            if(type==8 && x<=65535 && y<=65535){UniChar chars[2]={(UniChar)x,(UniChar)y};touchKey(0,0,chars,y?2:1);}
+            else if(type==9 && x<=127 && y<=15){CGEventFlags f=0;if(y&1)f|=kCGEventFlagMaskCommand;if(y&2)f|=kCGEventFlagMaskAlternate;if(y&4)f|=kCGEventFlagMaskControl;if(y&8)f|=kCGEventFlagMaskShift;touchKey((CGKeyCode)x,f,NULL,0);}
+            else if(type==10){CGPoint c=CGPointMake(CGRectGetMidX(b),CGRectGetMidY(b));touchMouse(kCGEventMouseMoved,c,kCGMouseButtonLeft,0);if(x==1)touchKey(49,kCGEventFlagMaskCommand,NULL,0);else if(x==2)touchDock(did,b);else if(x==3)touchKey(126,kCGEventFlagMaskControl,NULL,0);else if(x==4)touchKey(123,kCGEventFlagMaskControl,NULL,0);else if(x==5)touchKey(124,kCGEventFlagMaskControl,NULL,0);}
+            continue;
+        }
+        CGPoint pt=CGPointMake(b.origin.x+fmin(b.size.width-1,b.size.width*x/1000000.0),b.origin.y+fmin(b.size.height-1,b.size.height*y/1000000.0));
+        if(type==1){if(down){touchMouse(kCGEventLeftMouseUp,last,kCGMouseButtonLeft,1);down=NO;}int clicks=dx==2?2:1;touchMouse(kCGEventLeftMouseDown,pt,kCGMouseButtonLeft,clicks);touchMouse(kCGEventLeftMouseUp,pt,kCGMouseButtonLeft,clicks);}
+        else if(type==2){if(down){touchMouse(kCGEventLeftMouseUp,last,kCGMouseButtonLeft,1);down=NO;}touchMouse(kCGEventRightMouseDown,pt,kCGMouseButtonRight,1);touchMouse(kCGEventRightMouseUp,pt,kCGMouseButtonRight,1);}
+        else if(type==3){if(!down){touchMouse(kCGEventLeftMouseDown,pt,kCGMouseButtonLeft,1);down=YES;}}
+        else if(type==4){if(down)touchMouse(kCGEventLeftMouseDragged,pt,kCGMouseButtonLeft,1);}
+        else if(type==5){if(down){touchMouse(kCGEventLeftMouseUp,pt,kCGMouseButtonLeft,1);down=NO;}}
+        else if(type==6){CGEventRef e=CGEventCreateScrollWheelEvent(NULL,kCGScrollEventUnitPixel,2,dy,dx);if(e){CGEventSetLocation(e,pt);CGEventPost(kCGHIDEventTap,e);CFRelease(e);}}
+        else if(type==7&&!down)touchMouse(kCGEventMouseMoved,pt,kCGMouseButtonLeft,0);
+        last=pt;events++;
+        double now=monotonicSeconds();if(now-lastLog>=2){fprintf(stderr,"[TOUCH] Events: %u | display %u | drag %s\n",events,did,down?"yes":"no");lastLog=now;events=0;}
+    }
+    if(down)touchMouse(kCGEventLeftMouseUp,last,kCGMouseButtonLeft,1);
+    shutdown(touchSock,SHUT_RDWR);
+    fprintf(stderr,"[TOUCH] Channel closed; mouse released\n");
+}
