@@ -1,0 +1,5 @@
+#ifndef TG_DIALOGS_GENERATED_H
+#define TG_DIALOGS_GENERATED_H
+#define TG_GET_DIALOGS 0xa0f4cb4fu
+#define TG_INPUT_PEER_EMPTY 0x7f3b18eau
+#endif

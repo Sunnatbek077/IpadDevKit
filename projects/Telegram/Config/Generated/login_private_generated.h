@@ -1,0 +1,2 @@
+#define TG_LOGIN_API_ID 36003070
+#define TG_LOGIN_API_HASH "a581308dae723ae8d5314efa6ddbfb85"

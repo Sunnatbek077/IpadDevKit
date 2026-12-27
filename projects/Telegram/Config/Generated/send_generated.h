@@ -1,0 +1,4 @@
+#ifndef TG_SEND_GENERATED_H
+#define TG_SEND_GENERATED_H
+#define TG_SEND_MESSAGE 0x545cd15au
+#endif

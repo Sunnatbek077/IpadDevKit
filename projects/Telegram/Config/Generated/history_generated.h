@@ -1,0 +1,4 @@
+#ifndef TG_HISTORY_GENERATED_H
+#define TG_HISTORY_GENERATED_H
+#define TG_GET_HISTORY 0x4423e6c5u
+#endif

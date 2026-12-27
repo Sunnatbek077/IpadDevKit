@@ -1,0 +1,7 @@
+#ifndef TG_RPC_GENERATED_H
+#define TG_RPC_GENERATED_H
+
+#define TG_HELP_GET_NEAREST_DC 0x1fb33026u
+#define TG_NEAREST_DC 0x8e1a1775u
+
+#endif
