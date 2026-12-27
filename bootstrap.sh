@@ -99,6 +99,7 @@ test -f "$SDK/usr/include/IOSurface/IOSurfaceRef.h"
 echo "IOSurface SDK compatibility: PASS"
 
 DEP_PATHS=(
+    "projects/Telegram/Build/RPCRecoveryBuild-1796909640-12504/audio-codecs"
     ".theos/toolchain/ld64-classic/ld"
     ".theos/toolchain/ld64-classic/lib"
     "projects/Telegram/Vendor/ffmpeg-4.4.9-armv7s"
@@ -125,9 +126,9 @@ if [ "$NEED_DEPS" -eq 1 ]; then
 
     gh auth status
 
-    gh release download dependencies-v1 \
+    gh release download dependencies-v2 \
         --repo "$REPO" \
-        --pattern dependencies-v1.tar.gz \
+        --pattern dependencies-v2.tar.gz \
         --dir "$WORK"
 
     (
@@ -137,7 +138,7 @@ if [ "$NEED_DEPS" -eq 1 ]; then
 
     mkdir "$WORK/extracted"
 
-    tar -xzf "$WORK/dependencies-v1.tar.gz" \
+    tar -xzf "$WORK/dependencies-v2.tar.gz" \
         -C "$WORK/extracted"
 
     for path in "${DEP_PATHS[@]}"; do

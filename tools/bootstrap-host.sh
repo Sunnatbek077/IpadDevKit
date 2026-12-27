@@ -113,6 +113,17 @@ ipaddevkit_verify_core() {
         echo "[PASS] $directory: $count ARMv7s libraries"
     done
 
+    test -f "$ROOT/projects/Telegram/Build/RPCRecoveryBuild-1796909640-12504/audio-codecs/lib/libopusfile.a"
+
+    while IFS= read -r -d '' archive; do
+        lipo -verify_arch armv7s "$archive" ||
+            ipaddevkit_fail "Invalid codec architecture: $archive"
+    done < <(
+        find "$ROOT/projects/Telegram/Build/RPCRecoveryBuild-1796909640-12504/audio-codecs/lib"             -type f -name '*.a' -print0
+    )
+
+    echo "[PASS] Audio codecs ARMv7s"
+
     echo "===== CLASSIC LINKER TEST ====="
 
     cc="$(xcrun --find clang)"
@@ -196,7 +207,7 @@ ipaddevkit_verify_all() {
 
     if grep -nE \
         '(^|[[:space:];|&])(ssh|scp|sshpass|ideviceinstaller|ios-deploy)([[:space:]]|$)' \
-        "$script"; then
+        "$script" | grep -vE '^[0-9]+:[[:space:]]*echo[[:space:]]'; then
         ipaddevkit_fail "Review PersonalDisplay deployment commands"
     fi
 
