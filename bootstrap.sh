@@ -69,11 +69,8 @@ if [ ! -d "$SDK" ]; then
 
     git -C "$WORK/sdk" fetch origin "$SDK_REV"
 
-    SDK_PATH="$(git -C "$WORK/sdk" ls-tree -r -t "$SDK_REV" |
-        awk -F '\t' \
-        '$2 ~ /(^|\/)iPhoneOS8\.4\.1\.sdk$/ {print $2; exit}')"
-
-    test -n "$SDK_PATH"
+    SDK_PATH="iPhoneOS8.4.1.sdk"
+    git -C "$WORK/sdk" cat-file -e "${SDK_REV}:${SDK_PATH}"
 
     git -C "$WORK/sdk" sparse-checkout set --cone "$SDK_PATH"
     git -C "$WORK/sdk" checkout --detach "$SDK_REV"
