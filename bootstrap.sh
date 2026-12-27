@@ -29,6 +29,9 @@ restore_repo() {
     git -C "$path" checkout --detach "$revision"
 }
 
+source "$ROOT/tools/bootstrap-host.sh"
+ipaddevkit_host_setup
+
 echo "Installing Theos..."
 
 restore_repo \
@@ -156,3 +159,9 @@ test -d "$SDK"
 echo "=================================="
 echo "Core dependencies restored."
 echo "=================================="
+
+ipaddevkit_verify_core
+
+if [ "${1:-}" = "--verify" ]; then
+    ipaddevkit_verify_samples
+fi
