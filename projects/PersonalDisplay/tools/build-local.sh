@@ -6,7 +6,7 @@ cp() {
         local src="${@: -2:1}"
         local dst="${@: -1}"
 
-        if [ -f "$src" ] && [ -f "$dst" ] &&
+        if [ -e "$src" ] && [ -e "$dst" ] &&
            [ "$src" -ef "$dst" ]; then
             echo "[SKIP] Identical file: $src"
             return 0
