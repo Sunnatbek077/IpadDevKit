@@ -1,0 +1,11 @@
+#ifndef TG_API_GENERATED_H
+#define TG_API_GENERATED_H
+
+#define TG_API_LAYER 225
+#define TG_API_ID 36003070
+#define TG_INVOKE_WITH_LAYER 0xda9b0d0du
+#define TG_INIT_CONNECTION 0xc1cd5ea9u
+#define TG_HELP_GET_CONFIG 0xc4f9186bu
+#define TG_CONFIG 0xcc1a241eu
+
+#endif
